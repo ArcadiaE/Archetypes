@@ -86,6 +86,10 @@ class Chat(QDialog):
         self.history.setRootIsDecorated(False)
         side.addWidget(self.history,1)
         self.migrate = button(side,"导入旧会话",self.import_sessions)
+        tools = QHBoxLayout()
+        side.addLayout(tools)
+        button(tools,"备份聊天",self.backup)
+        button(tools,"恢复聊天",self.recover)
         layout = QVBoxLayout()
         root.addLayout(layout,1)
         layout.setContentsMargins(22,20,22,20)
@@ -121,6 +125,38 @@ class Chat(QDialog):
         self.timer.timeout.connect(self.refresh_history)
         self.filter.textChanged.connect(lambda: self.timer.start(180))
         self.load_sessions()
+
+    def backup(self):
+        path,_ = QFileDialog.getSaveFileName(self,
+            "备份当前模型及全部旧会话（明文，请选新文件）",
+            "聊天-"+uuid.uuid4().hex[:8]+".localai","聊天备份 (*.localai)",
+            options=QFileDialog.DontConfirmOverwrite)
+        if not path:
+            return
+        if not path.lower().endswith(".localai"):
+            path += ".localai"
+        try:
+            count = engine.backup_chats(self.owner.folder,self.key,self.name,Path(path))
+        except FileExistsError:
+            QMessageBox.warning(self,"备份未保存","文件已存在，请使用新名称")
+        except (OSError,ValueError,engine.sqlite3.Error) as exc:
+            QMessageBox.warning(self,"备份失败",str(exc))
+        else:
+            self.info.setText(f"已备份 {count} 个会话 · 文件未加密，请妥善保存")
+
+    def recover(self):
+        path,_ = QFileDialog.getOpenFileName(self,"恢复缺失的会话（跳过已有会话）",
+                                             "","聊天备份 (*.localai)")
+        if not path:
+            return
+        try:
+            added,skipped = engine.restore_chats(self.owner.folder,self.key,self.name,Path(path))
+        except (OSError,ValueError,RecursionError,engine.sqlite3.Error) as exc:
+            QMessageBox.warning(self,"恢复失败",str(exc))
+            return
+        if added:
+            self.load_sessions()
+        self.info.setText(f"恢复 {added} 个会话 · 跳过 {skipped} 个已有会话")
 
     def import_sessions(self):
         default = engine.HERE.parent / "Data" / "ChatHistory.sqlite3"
@@ -411,8 +447,10 @@ class Window(QWidget):
             del self.pending[kind]
             if kind == "page":
                 if error:
-                    self.info.setText("查询失败 · "+error)
+                    self.info.setText("在线目录不可用 · 可通过左侧“已部署模型与会话”聊天")
+                    self.info.setToolTip(error)
                 else:
+                    self.info.setToolTip("")
                     models,errors,self.next_url = result
                     self.errors.extend(errors)
                     self.models.update((m.key,m) for m in models)

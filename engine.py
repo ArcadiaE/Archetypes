@@ -70,6 +70,67 @@ def delete_session(folder, session):
         db.execute("DELETE FROM turns WHERE session=?",(session,))
 
 
+def backup_chats(folder, key, name, path):
+    with closing(database(folder)) as db:
+        rows = db.execute("""SELECT t.session,h.title,t.model,t.question,t.answer,
+            i.original_id,i.complete FROM turns t
+            LEFT JOIN titles h ON h.session=t.session LEFT JOIN imported i ON i.turn=t.id
+            WHERE t.model=? OR t.session LIKE 'legacy-%' ORDER BY t.id""",(name,)).fetchall()
+    if not rows:
+        raise ValueError("没有可备份的会话")
+    data = json.dumps(dict(format="LocalAI-1",key=key,name=name,rows=rows),ensure_ascii=False)
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        staged = Path(tmp)/"backup.localai"
+        staged.write_text(data,encoding="utf-8")
+        staged.rename(path)  # Windows rejects an existing destination.
+    return len({row[0] for row in rows})
+
+
+def restore_chats(folder, key, name, path):
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if (not isinstance(data,dict) or data.get("format") != "LocalAI-1"
+            or not isinstance(data.get("name"),str) or not isinstance(data.get("rows"),list)
+            or not data["rows"]):
+        raise ValueError("无效的聊天备份")
+    if data.get("key") != list(key):
+        raise ValueError("请在备份对应的模型版本中恢复")
+    added, skipped = {}, set()
+    with closing(database(folder)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        existing_sessions = {s for s, in db.execute("SELECT DISTINCT session FROM turns")}
+        for row in data["rows"]:
+            if not isinstance(row,list) or len(row)!=7:
+                raise ValueError("记录格式不正确")
+            session,title,model,question,answer,original,complete = row
+            if (not all(isinstance(v,str) for v in (session,model,question,answer))
+                    or not session or (title is not None and
+                    (not isinstance(title,str) or not 1<=len(title.strip())<=80))):
+                raise ValueError("会话内容不正确")
+            legacy = session.startswith("legacy-")
+            if original is not None:
+                if (not legacy or type(original) is not int or not -(2**63)<=original<2**63
+                        or type(complete) is not int or complete not in (0,1)):
+                    raise ValueError("旧会话标记不正确")
+            elif complete is not None or (not legacy and model!=data["name"]):
+                raise ValueError("模型或会话标记不正确")
+            if session in existing_sessions:
+                skipped.add(session)
+                continue
+            if session not in added:
+                added[session] = title
+                if title is not None:
+                    db.execute("INSERT INTO titles VALUES (?,?)",(session,title))
+            elif added[session]!=title:
+                raise ValueError("同一会话含不同标题")
+            if original is None and model==data["name"]:
+                model = name
+            turn = db.execute("INSERT INTO turns(session,model,question,answer) VALUES (?,?,?,?)",
+                              (session,model,question,answer)).lastrowid
+            if original is not None:
+                db.execute("INSERT INTO imported VALUES (?,?,?,?)",(session,original,turn,complete))
+    return len(added),len(skipped)
+
+
 def import_history(folder, source):
     uri = source.resolve().as_uri() + "?mode=ro"
     count = 0

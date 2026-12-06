@@ -1,3 +1,4 @@
+import json
 import os
 import runpy
 import tempfile
@@ -74,6 +75,40 @@ class HistoryTest(unittest.TestCase):
         with closing(engine.database(self.owner.folder)) as db:
             self.assertEqual(db.execute("SELECT session FROM turns").fetchall(),[("private",)])
             self.assertEqual(db.execute("SELECT * FROM imported").fetchall(),[])
+
+    def test_backup(self):
+        folder = self.owner.folder
+        path = folder/"backup.localai"
+        engine.rename_session(folder,"a","旅行")
+        self.assertEqual(engine.backup_chats(folder,self.key,"one",path),2)
+        with self.assertRaises(FileExistsError):
+            engine.backup_chats(folder,self.key,"one",path)
+        self.assertNotIn("另一模型",path.read_text(encoding="utf-8"))
+        engine.rename_session(folder,"a","新标题")
+        engine.delete_session(folder,"legacy-x")
+        self.assertEqual(engine.restore_chats(folder,self.key,"one",path),(1,1))
+        self.assertEqual(engine.restore_chats(folder,self.key,"one",path),(0,2))
+        self.assertIn(("a","新标题"),engine.sessions(folder,"one",""))
+        restored = folder/"other"
+        restored.mkdir()
+        self.assertEqual(engine.restore_chats(restored,self.key,"reinstalled",path),(2,0))
+        self.assertEqual(engine.sessions(restored,"reinstalled","")[0],("a","旅行"))
+        with closing(engine.database(restored)) as db:
+            self.assertEqual(db.execute("SELECT original_id,complete FROM imported").fetchall(),[(1,0)])
+
+    def test_invalid_backup(self):
+        folder = self.owner.folder
+        path = folder/"backup.localai"
+        engine.backup_chats(folder,self.key,"one",path)
+        with self.assertRaises(ValueError):
+            engine.restore_chats(folder,("other",),"one",path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["rows"][-1].pop()
+        path.write_text(json.dumps(data),encoding="utf-8")
+        engine.delete_session(folder,"legacy-x")
+        with self.assertRaises(ValueError):
+            engine.restore_chats(folder,self.key,"one",path)
+        self.assertEqual(engine.sessions(folder,"one",""),[("a","第一问")])
 
     def test_send(self):
         w = self.chat
