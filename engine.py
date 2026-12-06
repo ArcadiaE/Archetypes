@@ -32,12 +32,42 @@ def database(folder):
     db.execute("""CREATE TABLE IF NOT EXISTS turns (
         id INTEGER PRIMARY KEY, model TEXT, session TEXT, question TEXT, answer TEXT)""")
     db.execute("CREATE INDEX IF NOT EXISTS turn_session ON turns(session,id)")
+    db.execute("CREATE TABLE IF NOT EXISTS titles (session TEXT PRIMARY KEY, title TEXT NOT NULL)")
     db.execute("""CREATE TABLE IF NOT EXISTS imported (
         session TEXT, original_id INTEGER, turn INTEGER UNIQUE, complete INTEGER,
         PRIMARY KEY(session,original_id))""")
     db.execute("""CREATE TABLE IF NOT EXISTS jobs (
         job TEXT, mode TEXT, manifest TEXT, PRIMARY KEY(job,mode))""")
     return db
+
+
+def sessions(folder, model, query):
+    with closing(database(folder)) as db:
+        return db.execute("""
+            SELECT s.session, COALESCE(t.title,substr(first.question,1,40))
+            FROM (SELECT session,MIN(id) AS start,MAX(id) AS latest FROM turns
+                  WHERE model=? OR session LIKE 'legacy-%' GROUP BY session) s
+            JOIN turns first ON first.id=s.start
+            LEFT JOIN titles t ON t.session=s.session
+            WHERE ?='' OR instr(lower(t.title),lower(?)) OR EXISTS (
+                SELECT 1 FROM turns m WHERE m.session=s.session AND
+                (instr(lower(m.question),lower(?)) OR instr(lower(m.answer),lower(?))))
+            ORDER BY s.latest DESC""",(model,query,query,query,query)).fetchall()
+
+
+def rename_session(folder, session, title):
+    title = title.strip()
+    if not 1 <= len(title) <= 80:
+        raise ValueError("请填写 1 至 80 个字符的名称")
+    with closing(database(folder)) as db, db:
+        db.execute("INSERT OR REPLACE INTO titles VALUES (?,?)",(session,title))
+
+
+def delete_session(folder, session):
+    with closing(database(folder)) as db, db:
+        db.execute("DELETE FROM imported WHERE session=?",(session,))
+        db.execute("DELETE FROM titles WHERE session=?",(session,))
+        db.execute("DELETE FROM turns WHERE session=?",(session,))
 
 
 def import_history(folder, source):

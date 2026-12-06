@@ -11,7 +11,7 @@ from PySide6.QtCore import Qt, QSettings, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QPlainTextEdit,
-    QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton, QTreeWidget,
+    QInputDialog, QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 import catalog
@@ -67,17 +67,37 @@ class Chat(QDialog):
         self.key = key
         self.name, self.digest = owner.records[key][:2]
         self.setWindowTitle("LocalAI · 本地对话")
-        self.resize(830,620)
-        layout = QVBoxLayout(self)
+        self.resize(1040,680)
+        root = QHBoxLayout(self)
+        panel = QFrame()
+        panel.setObjectName("side")
+        panel.setFixedWidth(260)
+        root.addWidget(panel)
+        side = QVBoxLayout(panel)
+        self.new = button(side,"新对话",self.new_session,True)
+        label(side,"历史记录 · 当前模型及导入的会话")
+        self.filter = QLineEdit()
+        self.filter.setPlaceholderText("搜索标题、提问或回复")
+        self.filter.setClearButtonEnabled(True)
+        side.addWidget(self.filter)
+        self.count = label(side)
+        self.history = QTreeWidget()
+        self.history.setHeaderHidden(True)
+        self.history.setRootIsDecorated(False)
+        side.addWidget(self.history,1)
+        self.migrate = button(side,"导入旧会话",self.import_sessions)
+        layout = QVBoxLayout()
+        root.addLayout(layout,1)
         layout.setContentsMargins(22,20,22,20)
         label(layout,key[0],"metric")
         label(layout,key[2])
         row = QHBoxLayout()
         layout.addLayout(row)
-        self.history = QComboBox()
-        row.addWidget(self.history,1)
-        self.new = button(row,"新对话",self.new_session)
-        self.migrate = button(row,"导入旧会话",self.import_sessions)
+        self.heading = label(row,"新对话","")
+        self.heading.setMinimumWidth(120)
+        row.setStretch(0,1)
+        self.rename = button(row,"重命名",self.rename_current)
+        self.delete = button(row,"删除",self.delete_current)
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
         layout.addWidget(self.log,1)
@@ -89,7 +109,17 @@ class Chat(QDialog):
         self.input.returnPressed.connect(self.submit)
         bar.addWidget(self.input,1)
         self.send = button(bar,"发送",self.submit,True)
-        self.history.currentIndexChanged.connect(self.restore)
+        self.controls = (self.send,self.input,panel,self.rename,self.delete)
+        for action in self.findChildren(QPushButton):
+            action.setAutoDefault(False)
+        self.drafts = {}
+        self.blank = uuid.uuid4().hex
+        self.session = None
+        self.history.currentItemChanged.connect(self.select_session)
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.refresh_history)
+        self.filter.textChanged.connect(lambda: self.timer.start(180))
         self.load_sessions()
 
     def import_sessions(self):
@@ -106,29 +136,85 @@ class Chat(QDialog):
             self.load_sessions()
         self.info.setText(f"新增 {count} 轮记录 · 原库只读 · 续聊使用窗口顶部所示模型")
 
-    def load_sessions(self):
-        with closing(engine.database(self.owner.folder)) as db:
-            rows = db.execute("""SELECT session,question FROM turns WHERE id IN
-                (SELECT MIN(id) FROM turns WHERE model=? OR session LIKE 'legacy-%' GROUP BY session)
-                ORDER BY (SELECT MAX(id) FROM turns t WHERE t.session=turns.session) DESC""",
-                (self.name,)).fetchall()
+    def refresh_history(self):
+        self.timer.stop()
+        query = self.filter.text().strip()
+        rows = engine.sessions(self.owner.folder,self.name,query)
         self.history.blockSignals(True)
         self.history.clear()
-        for session,question in rows:
+        for session,title in rows:
             prefix = "旧会话 · " if session.startswith("legacy-") else ""
-            self.history.addItem(prefix+question[:40],session)
+            item = QTreeWidgetItem(self.history,[prefix+title])
+            item.setData(0,Qt.UserRole,(session,title))
+            if session == self.session:
+                self.history.setCurrentItem(item)
         self.history.blockSignals(False)
-        if rows:
-            self.restore()
+        self.count.setText(f"{len(rows)} 个会话" if rows else
+                           ("没有匹配的会话" if query else "暂无历史记录"))
+
+    def load_sessions(self):
+        self.filter.clear()
+        self.refresh_history()
+        item = self.history.currentItem() or self.history.topLevelItem(0)
+        if item:
+            self.history.blockSignals(True)
+            self.history.setCurrentItem(item)
+            self.history.blockSignals(False)
+            self.select_session(item)
         else:
             self.new_session()
 
     def new_session(self):
-        self.history.insertItem(0,"新对话",uuid.uuid4().hex)
-        self.history.setCurrentIndex(0)
+        self.history.blockSignals(True)
+        self.history.setCurrentItem(None)
+        self.history.blockSignals(False)
+        self.select_session(None)
+
+    def select_session(self,item):
+        if self.session:
+            self.drafts[self.session] = self.input.text()
+        self.session,self.title = item.data(0,Qt.UserRole) if item else (self.blank,"新对话")
+        self.heading.setText(item.text(0) if item else self.title)
+        self.input.setText(self.drafts.get(self.session,""))
+        self.rename.setEnabled(bool(item))
+        self.delete.setEnabled(bool(item))
+        self.info.setText("本机推理 · 上下文 4096 词元 · 长对话可能省略较早的消息")
+        self.restore()
+
+    def rename_current(self):
+        title,ok = QInputDialog.getText(self,"重命名会话","会话名称",text=self.title)
+        if ok:
+            try:
+                engine.rename_session(self.owner.folder,self.session,title)
+            except (ValueError,engine.sqlite3.Error) as exc:
+                QMessageBox.warning(self,"未能重命名",str(exc))
+                return
+            self.load_sessions()
+
+    def delete_current(self):
+        box = QMessageBox(self)
+        box.setWindowTitle("删除会话")
+        box.setTextFormat(Qt.PlainText)
+        box.setText(f"删除“{self.title}”及全部聊天记录？此操作无法撤销。")
+        if self.session.startswith("legacy-"):
+            box.setInformativeText("各模型下的这条共享会话都会移除。旧库不受影响，重新导入可恢复旧库中的记录。")
+        remove = box.addButton("删除",QMessageBox.DestructiveRole)
+        cancel = box.addButton("取消",QMessageBox.RejectRole)
+        box.setDefaultButton(cancel)
+        box.setEscapeButton(cancel)
+        box.exec()
+        if box.clickedButton() != remove:
+            return
+        try:
+            engine.delete_session(self.owner.folder,self.session)
+        except engine.sqlite3.Error as exc:
+            QMessageBox.warning(self,"删除失败",str(exc))
+            return
+        self.drafts.pop(self.session,None)
+        self.session = None
+        self.load_sessions()
 
     def restore(self):
-        self.session = self.history.currentData()
         self.messages = []
         self.log.clear()
         with closing(engine.database(self.owner.folder)) as db:
@@ -147,7 +233,7 @@ class Chat(QDialog):
         prompt = self.input.text().strip()
         if not prompt or "reply" in self.owner.pending:
             return
-        for widget in (self.send,self.input,self.history,self.new,self.migrate):
+        for widget in self.controls:
             widget.setEnabled(False)
         self.info.setText("正在生成回复…")
         self.log.appendPlainText("你\n"+prompt)
@@ -162,13 +248,17 @@ class Chat(QDialog):
         self.owner.work("reply",generate)
 
     def finish(self,answer,error):
-        for widget in (self.send,self.input,self.history,self.new,self.migrate):
+        for widget in self.controls:
             widget.setEnabled(True)
         if not error:
-            if not self.messages and not self.session.startswith("legacy-"):
-                self.history.setItemText(self.history.currentIndex(),self.input.text().strip()[:40])
+            if self.session == self.blank:
+                self.blank = uuid.uuid4().hex
             self.input.clear()
-        self.restore()
+            self.load_sessions()
+        else:
+            self.rename.setEnabled(self.session != self.blank)
+            self.delete.setEnabled(self.session != self.blank)
+            self.restore()
         self.info.setText(error or "已保存 · 本机推理 · 上下文 4096 词元")
 
     def reject(self):
