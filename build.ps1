@@ -1,0 +1,12 @@
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+.venv/Scripts/python -m PyInstaller --noconfirm --clean --windowed --onedir --name LocalAI --specpath build --distpath build/payload --workpath build/work --log-level WARN app.pyw
+if ($LASTEXITCODE) { throw 'PyInstaller failed' }
+$base = .venv/Scripts/python -c "import sys; print(sys.base_prefix)"
+Copy-Item "$base/LICENSE.txt" build/payload/LocalAI/Python.txt
+Copy-Item .venv/Lib/site-packages/psutil-*.dist-info/LICENSE build/payload/LocalAI/psutil.txt
+foreach ($license in 'gpl','lgpl') {
+    Invoke-WebRequest "https://www.gnu.org/licenses/$license-3.0.txt" -OutFile "build/payload/LocalAI/$license.txt"
+}
+python3.12 build_msi.py
+if ($LASTEXITCODE) { throw 'MSI build failed' }

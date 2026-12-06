@@ -309,8 +309,13 @@ class Window(QWidget):
         self.setWindowTitle("LocalAI · 模型下载")
         self.resize(1200, 770)
         self.setMinimumSize(930, 665)
-        self.settings = QSettings("LocalAI", "Desktop")
-        default = Path(__file__).resolve().parent / "Downloads"
+        if getattr(sys,"frozen",False):
+            home = Path(os.environ["LOCALAPPDATA"]) / "LocalAI-App"
+            self.settings = QSettings(str(home / "settings.ini"), QSettings.IniFormat)
+            default = home / "Data"
+        else:
+            self.settings = QSettings("LocalAI", "Desktop")
+            default = Path(__file__).resolve().parent / "Downloads"
         self.folder = Path(self.settings.value("folder", str(default)))
         self.events = queue.Queue()
         self.pending = {}
@@ -508,6 +513,9 @@ class Window(QWidget):
     def choose_folder(self):
         path = QFileDialog.getExistingDirectory(self,"选择模型存储目录",str(self.folder))
         if path:
+            if getattr(sys,"frozen",False) and Path(path).resolve().is_relative_to(Path(sys.executable).resolve().parent):
+                QMessageBox.warning(self,"请选择其他目录","请将模型和聊天记录保存在安装目录之外")
+                return
             self.engine.close()
             self.status.clear()
             self.open.hide()
