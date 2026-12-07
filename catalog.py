@@ -17,7 +17,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 import psutil
-from model_library import API, GIB, SHARD, capacity, chat_candidate, file_size, gguf_sizes, search_url
+from model_metadata import API, GIB, SHARD, capacity, chat_candidate, file_size, gguf_sizes, search_url
 
 
 def remote(url, timeout=15):

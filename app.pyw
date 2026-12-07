@@ -686,6 +686,9 @@ class Window(QWidget):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] in (["--test-deploy"], ["--test-offline"]):
+        from acceptance import run
+        sys.exit(run(Chat, sys.argv[1] == "--test-offline"))
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)

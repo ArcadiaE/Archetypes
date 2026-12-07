@@ -1,0 +1,19 @@
+LocalAI App 0.1.1 / Windows x64 / internal testing
+
+Python, psutil and the PyInstaller bootloader have accompanying license
+texts in Python.txt, psutil.txt and PyInstaller.txt.
+
+This build uses Qt, PySide6 and Shiboken6 (The Qt Company Ltd. and
+contributors). See lgpl.txt and gpl.txt. The Qt libraries are dynamically
+loaded. Users may replace them with interface-compatible builds and
+reverse engineer the application to debug modifications to these libraries.
+https://qt.io/development/open-source-lgpl-obligations
+https://code.qt.io/
+
+OpenSSL 3 (The OpenSSL Project Authors) uses Apache License 2.0.
+See Apache-2.0.txt. The file inventory is in files.sha256.
+
+The redistribution review remains open for matching Qt sources and
+third-party notices, Python native dependencies and Microsoft runtimes.
+This inventory is not a distribution clearance. Models and Ollama are
+downloaded separately and have their own terms.
