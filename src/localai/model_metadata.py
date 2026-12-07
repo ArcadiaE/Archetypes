@@ -1,3 +1,4 @@
+from localize import tr
 import re
 from urllib.parse import urlencode, quote
 
@@ -34,16 +35,16 @@ def capacity(size, resources):
     """Conservative storage and single-device memory estimate, in GiB."""
     ram, vram, disk = resources
     if not size or size <= 0 or disk is None or ram is None:
-        return 2, "待核实"
+        return 2, tr('Needs review')
     weight = size / GIB
     if disk < 2 * weight + 1:
-        return 4, "磁盘紧张"
+        return 4, tr('Low disk space')
     needed = weight * 1.15 + 2
     if ram >= 3 and vram is not None and vram >= needed:
-        return 0, "推荐 GPU"
+        return 0, tr('GPU recommended')
     if ram >= needed:
-        return 1, "CPU 可试"
-    return 3, "内存紧张"
+        return 1, tr('Try on CPU')
+    return 3, tr('Low memory')
 
 
 def gguf_sizes(rows):
@@ -82,7 +83,7 @@ def search_url(query, gguf, limit=30):
 
 def file_size(size):
     if size is None:
-        return "未知"
+        return tr('Unknown')
     for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
         if size < 1024 or unit == "TiB":
             return f"{size:.2f} {unit}"

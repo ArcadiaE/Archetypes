@@ -1,3 +1,5 @@
+import localize
+from localize import tr
 import os
 import platform
 import queue
@@ -8,7 +10,7 @@ from contextlib import closing
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QSettings, QTimer
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QPlainTextEdit,
     QInputDialog, QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton, QTreeWidget,
@@ -66,7 +68,7 @@ class Chat(QDialog):
         self.owner = owner
         self.key = key
         self.name, self.digest = owner.records[key][:2]
-        self.setWindowTitle("LocalAI · 本地对话")
+        self.setWindowTitle(tr('LocalAI · Chat'))
         self.resize(1040,680)
         root = QHBoxLayout(self)
         panel = QFrame()
@@ -74,10 +76,10 @@ class Chat(QDialog):
         panel.setFixedWidth(260)
         root.addWidget(panel)
         side = QVBoxLayout(panel)
-        self.new = button(side,"新对话",self.new_session,True)
-        label(side,"历史记录 · 当前模型及导入的会话")
+        self.new = button(side,tr('New chat'),self.new_session,True)
+        label(side,tr('History for this model and imported chats'))
         self.filter = QLineEdit()
-        self.filter.setPlaceholderText("搜索标题、提问或回复")
+        self.filter.setPlaceholderText(tr('Search titles and messages'))
         self.filter.setClearButtonEnabled(True)
         side.addWidget(self.filter)
         self.count = label(side)
@@ -85,34 +87,34 @@ class Chat(QDialog):
         self.history.setHeaderHidden(True)
         self.history.setRootIsDecorated(False)
         side.addWidget(self.history,1)
-        self.migrate = button(side,"导入旧会话",self.import_sessions)
+        self.migrate = button(side,tr('Import old chats'),self.import_sessions)
         tools = QHBoxLayout()
         side.addLayout(tools)
-        button(tools,"备份聊天",self.backup)
-        button(tools,"恢复聊天",self.recover)
+        button(tools,tr('Back up'),self.backup)
+        button(tools,tr('Restore'),self.recover)
         layout = QVBoxLayout()
         root.addLayout(layout,1)
         layout.setContentsMargins(22,20,22,20)
         label(layout,key[0],"metric")
-        label(layout,key[2])
+        label(layout,localize.display_version(key[2]))
         row = QHBoxLayout()
         layout.addLayout(row)
-        self.heading = label(row,"新对话","")
+        self.heading = label(row,tr('New chat'),"")
         self.heading.setMinimumWidth(120)
         row.setStretch(0,1)
-        self.rename = button(row,"重命名",self.rename_current)
-        self.delete = button(row,"删除",self.delete_current)
+        self.rename = button(row,tr('Rename'),self.rename_current)
+        self.delete = button(row,tr('Delete'),self.delete_current)
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
         layout.addWidget(self.log,1)
-        self.info = label(layout,"本机推理 · 上下文 4096 词元 · 长对话可能省略较早的消息")
+        self.info = label(layout,tr('Local inference · 4,096-token context · Older messages may be omitted in long chats'))
         bar = QHBoxLayout()
         layout.addLayout(bar)
         self.input = QLineEdit()
-        self.input.setPlaceholderText("输入消息，按 Enter 发送")
+        self.input.setPlaceholderText(tr('Type a message and press Enter'))
         self.input.returnPressed.connect(self.submit)
         bar.addWidget(self.input,1)
-        self.send = button(bar,"发送",self.submit,True)
+        self.send = button(bar,tr('Send'),self.submit,True)
         self.controls = (self.send,self.input,panel,self.rename,self.delete)
         for action in self.findChildren(QPushButton):
             action.setAutoDefault(False)
@@ -128,8 +130,8 @@ class Chat(QDialog):
 
     def backup(self):
         path,_ = QFileDialog.getSaveFileName(self,
-            "备份当前模型及全部旧会话（明文，请选新文件）",
-            "聊天-"+uuid.uuid4().hex[:8]+".localai","聊天备份 (*.localai)",
+            tr('Back up these chats to a new, unencrypted file'),
+            tr('Chat-')+uuid.uuid4().hex[:8]+".localai",tr('Chat backups (*.localai)'),
             options=QFileDialog.DontConfirmOverwrite)
         if not path:
             return
@@ -138,39 +140,39 @@ class Chat(QDialog):
         try:
             count = engine.backup_chats(self.owner.folder,self.key,self.name,Path(path))
         except FileExistsError:
-            QMessageBox.warning(self,"备份未保存","文件已存在，请使用新名称")
+            QMessageBox.warning(self,tr('Backup not saved'),tr('That file exists. Choose a new name.'))
         except (OSError,ValueError,engine.sqlite3.Error) as exc:
-            QMessageBox.warning(self,"备份失败",str(exc))
+            QMessageBox.warning(self,tr('Backup failed'),str(exc))
         else:
-            self.info.setText(f"已备份 {count} 个会话 · 文件未加密，请妥善保存")
+            self.info.setText(tr('Backed up {0} chats. Store the unencrypted file safely.', count))
 
     def recover(self):
-        path,_ = QFileDialog.getOpenFileName(self,"恢复缺失的会话（跳过已有会话）",
-                                             "","聊天备份 (*.localai)")
+        path,_ = QFileDialog.getOpenFileName(self,tr('Restore missing chats and skip existing ones'),
+                                             "",tr('Chat backups (*.localai)'))
         if not path:
             return
         try:
             added,skipped = engine.restore_chats(self.owner.folder,self.key,self.name,Path(path))
         except (OSError,ValueError,RecursionError,engine.sqlite3.Error) as exc:
-            QMessageBox.warning(self,"恢复失败",str(exc))
+            QMessageBox.warning(self,tr('Restore failed'),str(exc))
             return
         if added:
             self.load_sessions()
-        self.info.setText(f"恢复 {added} 个会话 · 跳过 {skipped} 个已有会话")
+        self.info.setText(tr('Restored {0} chats. Skipped {1} existing chats.', added, skipped))
 
     def import_sessions(self):
         default = engine.HERE.parent / "Data" / "ChatHistory.sqlite3"
-        path,_ = QFileDialog.getOpenFileName(self,"选择旧控制台聊天库",str(default),"SQLite (*.sqlite3 *.db)")
+        path,_ = QFileDialog.getOpenFileName(self,tr('Select the previous chat database'),str(default),"SQLite (*.sqlite3 *.db)")
         if not path:
             return
         try:
             count = engine.import_history(self.owner.folder,Path(path))
         except (OSError,engine.sqlite3.Error,ValueError) as exc:
-            QMessageBox.warning(self,"导入失败",str(exc))
+            QMessageBox.warning(self,tr('Import failed'),str(exc))
             return
         if count:
             self.load_sessions()
-        self.info.setText(f"新增 {count} 轮记录 · 原库只读 · 续聊使用窗口顶部所示模型")
+        self.info.setText(tr('Added {0} turns. The original is read-only. Replies use the model shown above.', count))
 
     def refresh_history(self):
         self.timer.stop()
@@ -179,14 +181,14 @@ class Chat(QDialog):
         self.history.blockSignals(True)
         self.history.clear()
         for session,title in rows:
-            prefix = "旧会话 · " if session.startswith("legacy-") else ""
+            prefix = tr('Imported · ') if session.startswith("legacy-") else ""
             item = QTreeWidgetItem(self.history,[prefix+title])
             item.setData(0,Qt.UserRole,(session,title))
             if session == self.session:
                 self.history.setCurrentItem(item)
         self.history.blockSignals(False)
-        self.count.setText(f"{len(rows)} 个会话" if rows else
-                           ("没有匹配的会话" if query else "暂无历史记录"))
+        self.count.setText(tr('{0} chats', len(rows)) if rows else
+                           (tr('No chats match your search') if query else tr('No chat history yet')))
 
     def load_sessions(self):
         self.filter.clear()
@@ -209,33 +211,33 @@ class Chat(QDialog):
     def select_session(self,item):
         if self.session:
             self.drafts[self.session] = self.input.text()
-        self.session,self.title = item.data(0,Qt.UserRole) if item else (self.blank,"新对话")
+        self.session,self.title = item.data(0,Qt.UserRole) if item else (self.blank,tr('New chat'))
         self.heading.setText(item.text(0) if item else self.title)
         self.input.setText(self.drafts.get(self.session,""))
         self.rename.setEnabled(bool(item))
         self.delete.setEnabled(bool(item))
-        self.info.setText("本机推理 · 上下文 4096 词元 · 长对话可能省略较早的消息")
+        self.info.setText(tr('Local inference · 4,096-token context · Older messages may be omitted in long chats'))
         self.restore()
 
     def rename_current(self):
-        title,ok = QInputDialog.getText(self,"重命名会话","会话名称",text=self.title)
+        title,ok = QInputDialog.getText(self,tr('Rename chat'),tr('Chat name'),text=self.title)
         if ok:
             try:
                 engine.rename_session(self.owner.folder,self.session,title)
             except (ValueError,engine.sqlite3.Error) as exc:
-                QMessageBox.warning(self,"未能重命名",str(exc))
+                QMessageBox.warning(self,tr('Could not rename chat'),str(exc))
                 return
             self.load_sessions()
 
     def delete_current(self):
         box = QMessageBox(self)
-        box.setWindowTitle("删除会话")
+        box.setWindowTitle(tr('Delete chat'))
         box.setTextFormat(Qt.PlainText)
-        box.setText(f"删除“{self.title}”及全部聊天记录？此操作无法撤销。")
+        box.setText(tr('Delete "{0}" and all its messages? This cannot be undone.', self.title))
         if self.session.startswith("legacy-"):
-            box.setInformativeText("各模型下的这条共享会话都会移除。旧库不受影响，重新导入可恢复旧库中的记录。")
-        remove = box.addButton("删除",QMessageBox.DestructiveRole)
-        cancel = box.addButton("取消",QMessageBox.RejectRole)
+            box.setInformativeText(tr('This shared chat will disappear for every model. You can import the original records again.'))
+        remove = box.addButton(tr('Delete'),QMessageBox.DestructiveRole)
+        cancel = box.addButton(tr('Cancel'),QMessageBox.RejectRole)
         box.setDefaultButton(cancel)
         box.setEscapeButton(cancel)
         box.exec()
@@ -244,7 +246,7 @@ class Chat(QDialog):
         try:
             engine.delete_session(self.owner.folder,self.session)
         except engine.sqlite3.Error as exc:
-            QMessageBox.warning(self,"删除失败",str(exc))
+            QMessageBox.warning(self,tr('Could not delete chat'),str(exc))
             return
         self.drafts.pop(self.session,None)
         self.session = None
@@ -260,9 +262,9 @@ class Chat(QDialog):
                     WHERE t.session=? ORDER BY t.id""",(self.session,)):
                 if complete:
                     self.messages.extend([dict(role="user",content=question),dict(role="assistant",content=answer)])
-                title = "模型" if model==self.name else model
-                note = "" if complete else "〔未完成，本轮不参与续聊〕"
-                self.log.appendPlainText(f"你\n{question}\n\n{title}\n{answer}{note}\n")
+                title = tr('Model') if model==self.name else model
+                note = "" if complete else tr(' [Incomplete reply, excluded from context]')
+                self.log.appendPlainText(tr('You\n{0}\n\n{1}\n{2}{3}\n', question, title, answer, note))
         self.input.setFocus()
 
     def submit(self):
@@ -271,8 +273,8 @@ class Chat(QDialog):
             return
         for widget in self.controls:
             widget.setEnabled(False)
-        self.info.setText("正在生成回复…")
-        self.log.appendPlainText("你\n"+prompt)
+        self.info.setText(tr('Writing a reply…'))
+        self.log.appendPlainText(tr('You\n')+prompt)
         messages = [*self.messages,dict(role="user",content=prompt)]
         def generate():
             self.owner.engine.connect(self.owner.folder,self.owner.mode,self.owner.report)
@@ -295,7 +297,7 @@ class Chat(QDialog):
             self.rename.setEnabled(self.session != self.blank)
             self.delete.setEnabled(self.session != self.blank)
             self.restore()
-        self.info.setText(error or "已保存 · 本机推理 · 上下文 4096 词元")
+        self.info.setText(error or tr('Saved · Local inference · 4,096-token context'))
 
     def reject(self):
         if "reply" not in self.owner.pending:
@@ -303,10 +305,9 @@ class Chat(QDialog):
 
 
 class Window(QWidget):
-    def __init__(self):
+    def __init__(self, query=""):
         super().__init__()
         self.setObjectName("window")
-        self.setWindowTitle("LocalAI · 模型下载")
         self.resize(1200, 770)
         self.setMinimumSize(930, 665)
         if getattr(sys,"frozen",False):
@@ -315,7 +316,10 @@ class Window(QWidget):
             default = home / "Data"
         else:
             self.settings = QSettings("LocalAI", "Desktop")
-            default = Path(__file__).resolve().parent / "Downloads"
+            default = localize.ROOT / "Downloads"
+        default_language = "zh-CN" if localize.QLocale.system().name().startswith("zh") else "en"
+        localize.set_language(self.settings.value("language", default_language))
+        self.setWindowTitle(tr("LocalAI · Model library"))
         self.folder = Path(self.settings.value("folder", str(default)))
         self.events = queue.Queue()
         self.pending = {}
@@ -339,57 +343,65 @@ class Window(QWidget):
         left.setContentsMargins(18,20,18,20)
         label(left,"LocalAI","title")
         label(left,platform.platform().split("-SP")[0])
-        left.addSpacing(16)
-        label(left,"处理器")
-        self.cpu = label(left,"检测中…","")
-        label(left,"可用内存 / 总量")
+        self.language_box = QComboBox()
+        self.language_box.addItem("English", "en")
+        self.language_box.addItem(localize.CHINESE["Simplified Chinese"], "zh-CN")
+        self.language_box.setAccessibleName(tr("Language"))
+        self.language_box.setCurrentIndex(int(localize.language == "zh-CN"))
+        self.language_box.currentIndexChanged.connect(self.change_language)
+        left.addWidget(self.language_box)
+        left.addSpacing(6)
+        label(left,tr('Processor'))
+        self.cpu = label(left,tr('Checking…'),"")
+        label(left,tr('Available / total memory'))
         self.ram = label(left,"","metric")
         left.addSpacing(10)
-        label(left,"显卡")
+        label(left,tr('Graphics card'))
         self.gpu = QComboBox()
         left.addWidget(self.gpu)
         self.gpu.currentIndexChanged.connect(self.update_gpu)
         self.driver = label(left)
         self.vram = label(left,"","metric")
-        label(left,"Ollama 服务")
+        label(left,tr('Ollama service'))
         self.service = QComboBox()
-        self.service.addItem("App 独立服务","managed")
-        self.service.addItem("已有服务 · 11434","external")
+        self.service.addItem(tr('App-managed service'),"managed")
+        self.service.addItem(tr('Existing service · 11434'),"external")
         self.service.setCurrentIndex(int(self.mode=="external"))
         self.service.currentIndexChanged.connect(self.switch_service)
         left.addWidget(self.service)
         self.service_info = label(left)
-        self.local = button(left,"已部署模型与会话",self.open_local)
+        self.local = button(left,tr('Installed models and chats'),self.open_local)
         left.addStretch()
-        label(left,"模型存储位置")
+        label(left,tr('Model storage'))
         self.path = QLineEdit()
         self.path.setReadOnly(True)
         left.addWidget(self.path)
         self.disk = label(left,"","metric")
-        self.change = button(left,"选择目录",self.choose_folder)
-        button(left,"重新检测",self.detect)
+        self.change = button(left,tr('Choose folder'),self.choose_folder)
+        button(left,tr('Check again'),self.detect)
         right = QVBoxLayout()
         root.addLayout(right,1)
         right.setSpacing(12)
-        label(right,"模型下载","title")
-        label(right,"Hugging Face  /  GGUF 聊天模型     ·     部署完成后自动验证首次回复")
+        label(right,tr('Model library'),"title")
+        label(right,tr('Search Hugging Face for chat models. Each installation is tested with a first reply.'))
         search = QHBoxLayout()
         right.addLayout(search)
         self.input = QLineEdit()
-        self.input.setPlaceholderText("搜索模型或发布者，留空浏览热门模型")
+        self.input.setPlaceholderText(tr('Search models or publishers'))
+        self.input.setText(query)
         self.input.setClearButtonEnabled(True)
         self.input.returnPressed.connect(self.search)
         search.addWidget(self.input,1)
-        button(search,"搜索",self.search,True)
-        self.more = button(search,"加载更多",self.load)
+        button(search,tr('Search'),self.search,True)
+        self.more = button(search,tr('Load more'),self.load)
         self.info = label(right)
         self.list = QTreeWidget()
         self.list.setRootIsDecorated(False)
         self.list.setUniformRowHeights(True)
-        self.list.setHeaderLabels(["发布者 / 模型","版本","下载量","本机估算"])
+        self.list.setHeaderLabels([tr('Publisher / model'),tr('Variant'),tr('File size'),tr('Device fit')])
         self.list.header().setStretchLastSection(False)
         self.list.header().setSectionResizeMode(0,QHeaderView.Stretch)
-        for i,w in enumerate((117,104,108),1):
+        for i,w in enumerate((130,102,162),1):
             self.list.setColumnWidth(i,w)
         self.list.currentItemChanged.connect(self.show_detail)
         right.addWidget(self.list,1)
@@ -398,14 +410,14 @@ class Window(QWidget):
         right.addWidget(frame)
         panel = QVBoxLayout(frame)
         panel.setContentsMargins(16,14,16,14)
-        self.name = label(panel,"选择版本查看详情","")
+        self.name = label(panel,tr('Select a version for details'),"")
         self.reason = label(panel)
         actions = QHBoxLayout()
         panel.addLayout(actions)
-        self.files = button(actions,"文件与依据",self.show_files)
+        self.files = button(actions,tr('Files and requirements'),self.show_files)
         actions.addStretch()
-        self.chat_button = button(actions,"开始聊天",lambda:self.open_chat(self.selected.key),True)
-        self.get = button(actions,"下载并部署",self.start_download,True)
+        self.chat_button = button(actions,tr('Start chat'),lambda:self.open_chat(self.selected.key),True)
+        self.get = button(actions,tr('Download and set up'),self.start_download,True)
         self.progress = QProgressBar()
         self.progress.hide()
         right.addWidget(self.progress)
@@ -413,16 +425,35 @@ class Window(QWidget):
         right.addLayout(row)
         self.status = label(row)
         row.setStretch(0,1)
-        self.resume = button(row,"未完成任务",self.resume_job)
-        self.cancel = button(row,"暂停下载",lambda:self.stop.set())
+        self.resume = button(row,tr('Unfinished downloads'),self.resume_job)
+        self.cancel = button(row,tr('Pause download'),lambda:self.stop.set())
         self.cancel.hide()
-        self.open = button(row,"打开目录",lambda:os.startfile(self.saved))
+        self.open = button(row,tr('Open folder'),lambda:os.startfile(self.saved))
         self.open.hide()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.poll)
         self.timer.start(100)
         self.detect()
         self.search()
+
+    def change_language(self):
+        code = self.language_box.currentData()
+        if code == localize.language:
+            return
+        if any(task in self.pending for task in ("download", "reply")):
+            self.language_box.blockSignals(True)
+            self.language_box.setCurrentIndex(int(localize.language == "zh-CN"))
+            self.language_box.blockSignals(False)
+            QMessageBox.information(self,tr("Language change"),tr("Change the language after the current task finishes."))
+            return
+        self.settings.setValue("language",code)
+        self.settings.sync()
+        window = Window(query=self.input.text())
+        window.setGeometry(self.geometry())
+        QApplication.instance().main_window = window
+        window.show()
+        self.timer.stop()
+        self.close()
 
     def work(self,kind,func,*args):
         token = self.pending[kind] = object()
@@ -443,7 +474,7 @@ class Window(QWidget):
                 self.cancel.hide()
                 self.progress.hide()
                 if "reply" in self.pending:
-                    self.chat.info.setText(result+" · 正在生成…")
+                    self.chat.info.setText(result+tr(' · Writing a reply…'))
                 else:
                     self.status.setText(result)
                 continue
@@ -452,7 +483,7 @@ class Window(QWidget):
             del self.pending[kind]
             if kind == "page":
                 if error:
-                    self.info.setText("在线目录不可用 · 可通过左侧“已部署模型与会话”聊天")
+                    self.info.setText(tr('The online library is unavailable. Open Installed models and chats to chat locally.'))
                     self.info.setToolTip(error)
                 else:
                     self.info.setToolTip("")
@@ -460,17 +491,17 @@ class Window(QWidget):
                     self.errors.extend(errors)
                     self.models.update((m.key,m) for m in models)
                     self.render()
-                self.more.setText("重试" if error else "加载更多")
+                self.more.setText(tr('Retry') if error else tr('Load more'))
                 self.more.setEnabled(bool(self.next_url))
             elif kind == "device":
                 if error:
-                    self.disk.setText("检测失败 · "+error)
+                    self.disk.setText(tr('Check failed · ')+error)
                 else:
                     self.show_device(*result)
             elif kind == "probe":
                 proc = self.engine.process
-                self.service_info.setText("独立服务运行中" if proc and proc.poll() is None else
-                    f"检测到已有服务 {result}" if result else "未检测到已有服务")
+                self.service_info.setText(tr('Local service running') if proc and proc.poll() is None else
+                    tr('Found existing service {0}', result) if result else tr('No existing service found'))
             elif kind == "reply":
                 self.chat.finish(result,error)
                 self.work("probe",engine.existing)
@@ -481,7 +512,7 @@ class Window(QWidget):
                 self.service.setEnabled(True)
                 self.saved = result
                 self.open.setVisible(bool(result))
-                self.status.setText(error or "本机试跑通过 · "+self.deploying.name)
+                self.status.setText(error or tr('Tested on this PC · ')+localize.display_version(self.deploying.name))
                 if not error:
                     self.selected = self.deploying
                 self.detect()
@@ -498,9 +529,9 @@ class Window(QWidget):
 
     def open_local(self):
         from PySide6.QtWidgets import QInputDialog
-        choices = {f"{k[0]} · {k[2]} · {k[1][:10]}":k for k,v in self.records.items() if v[3]}
+        choices = {f"{k[0]} · {localize.display_version(k[2])} · {k[1][:10]}":k for k,v in self.records.items() if v[3]}
         if choices:
-            item,ok = QInputDialog.getItem(self,"本地对话","选择已试跑的模型",list(choices),0,False)
+            item,ok = QInputDialog.getItem(self,tr('Local chat'),tr('Select an installed model'),list(choices),0,False)
             if ok:
                 self.open_chat(choices[item])
 
@@ -511,10 +542,10 @@ class Window(QWidget):
         self.detect()
 
     def choose_folder(self):
-        path = QFileDialog.getExistingDirectory(self,"选择模型存储目录",str(self.folder))
+        path = QFileDialog.getExistingDirectory(self,tr('Select model storage folder'),str(self.folder))
         if path:
             if getattr(sys,"frozen",False) and Path(path).resolve().is_relative_to(Path(sys.executable).resolve().parent):
-                QMessageBox.warning(self,"请选择其他目录","请将模型和聊天记录保存在安装目录之外")
+                QMessageBox.warning(self,tr('Choose another folder'),tr('Choose a data folder outside the application directory.'))
                 return
             self.engine.close()
             self.status.clear()
@@ -530,14 +561,14 @@ class Window(QWidget):
             self.jobs = engine.unfinished(self.folder,self.mode)
         except (OSError,engine.sqlite3.Error) as exc:
             self.records = {}
-            self.status.setText("无法读取部署记录 · "+str(exc))
+            self.status.setText(tr('Could not read installed models · ')+str(exc))
         self.local.setEnabled(any(r[3] for r in self.records.values()) and "download" not in self.pending)
         self.resume.setVisible(bool(self.jobs) and "download" not in self.pending)
-        self.resume.setText(f"未完成任务 ({len(self.jobs)})")
+        self.resume.setText(tr('Unfinished downloads ({0})', len(self.jobs)))
         self.work("probe",engine.existing)
         self.path.setText(str(self.folder))
         self.path.setToolTip(str(self.folder))
-        self.disk.setText("检测中…")
+        self.disk.setText(tr('Checking…'))
         self.resources = (None,None,None)
         self.work("device",catalog.hardware,self.folder)
         self.render()
@@ -546,7 +577,7 @@ class Window(QWidget):
         self.cpu.setText(cpu)
         ram = mem.available/catalog.GIB
         self.ram.setText(f"{ram:.1f} / {mem.total/catalog.GIB:.1f} GiB")
-        self.disk.setText("目录不可写" if disk is None else f"可用 {disk:.1f} GiB")
+        self.disk.setText(tr('Folder is read-only') if disk is None else tr('{0:.1f} GiB free', disk))
         self.resources = (ram,None,disk)
         last = self.gpu.currentText()
         self.gpu.blockSignals(True)
@@ -554,15 +585,15 @@ class Window(QWidget):
         for card in cards:
             self.gpu.addItem(card[0].removeprefix("NVIDIA GeForce "),card)
         if not cards:
-            self.gpu.addItem("未读取 NVIDIA 显卡")
+            self.gpu.addItem(tr('No NVIDIA GPU detected'))
         self.gpu.setCurrentIndex(max(0,self.gpu.findText(last)))
         self.gpu.blockSignals(False)
         self.update_gpu()
 
     def update_gpu(self):
         card = self.gpu.currentData()
-        self.driver.setText(f"驱动 {card[1]} · 可用显存 / 总量" if card else "按系统内存估算")
-        self.vram.setText(f"{card[2]:.1f} / {card[3]:.1f} GiB" if card else "显存未知")
+        self.driver.setText(tr('Driver {0} · Available / total VRAM', card[1]) if card else tr('Using system memory to estimate fit'))
+        self.vram.setText(f"{card[2]:.1f} / {card[3]:.1f} GiB" if card else tr('VRAM unknown'))
         self.resources = self.resources[0],card[2] if card else None,self.resources[2]
         self.render()
 
@@ -575,7 +606,7 @@ class Window(QWidget):
 
     def load(self):
         self.more.setEnabled(False)
-        self.info.setText("正在读取在线仓库和各版本的文件清单…")
+        self.info.setText(tr('Reading model versions and file lists…'))
         self.work("page",catalog.read_page,self.next_url)
 
     def render(self):
@@ -586,11 +617,11 @@ class Window(QWidget):
         ranked = [(v.assess(self.resources),v) for v in self.models.values()]
         ranked.sort(key=lambda pair:(not self.passed(pair[1]),pair[0][0],pair[1].quant!="Q4_K_M",-(pair[1].size or 0)))
         for (rank,name,reason),model in ranked:
-            size = catalog.file_size(model.size) if model.size and model.size>0 else "未知"
-            item = QTreeWidgetItem(self.list,[model.repo,model.quant,size,"已试跑" if self.passed(model) else name])
+            size = catalog.file_size(model.size) if model.size and model.size>0 else tr('Unknown')
+            item = QTreeWidgetItem(self.list,[model.repo,localize.display_version(model.quant),size,tr('Tested') if self.passed(model) else name])
             item.setData(0,Qt.UserRole,model)
             item.setToolTip(0,model.repo)
-            item.setToolTip(1,model.name)
+            item.setToolTip(1,localize.display_version(model.name))
             item.setToolTip(3,reason)
             item.setForeground(3,QColor(("#85e2c4","#c7baff","#b6c1d4","#ffc48e","#ffc48e")[rank]))
             if model.key==chosen:
@@ -602,9 +633,9 @@ class Window(QWidget):
             self.show_detail(None)
         if "page" not in self.pending:
             available=sum(a[0]==0 for a,_ in ranked)
-            summary=f"{len(ranked)} 个版本 · {available} 个预计适合显卡运行" if ranked else "暂无匹配版本"
+            summary=tr('{0} versions · {1} estimated to fit your GPU', len(ranked), available) if ranked else tr('No matching versions')
             if self.errors:
-                summary+=f" · {len(self.errors)} 个仓库读取失败，可重新搜索"
+                summary+=tr(' · Could not read {0} repositories. Try searching again.', len(self.errors))
             self.info.setText(summary)
             self.info.setToolTip("\n".join(self.errors))
 
@@ -613,37 +644,34 @@ class Window(QWidget):
 
     def show_detail(self,item,*_):
         model = self.selected = item.data(0,Qt.UserRole) if item else None
-        self.name.setText(model.name if model else "选择版本查看详情")
+        self.name.setText(localize.display_version(model.name) if model else tr('Select a version for details'))
         self.files.setEnabled(bool(model))
         self.get.setEnabled(False)
         passed = bool(model and self.passed(model))
         self.chat_button.setVisible(passed)
         self.chat_button.setEnabled("download" not in self.pending)
-        self.get.setText("重新部署" if passed else "下载并部署")
+        self.get.setText(tr('Set up again') if passed else tr('Download and set up'))
         self.reason.clear()
         if model:
             rank,label,reason = model.assess(self.resources)
             self.get.setEnabled(rank in (0,1,3) and "download" not in self.pending)
             if passed:
-                reason = "本机试跑通过 · "+self.records[model.key][3]+"\n"+reason
+                reason = tr('Tested on this PC · ')+self.records[model.key][3]+"\n"+reason
             self.reason.setText(reason)
 
     def show_files(self):
         v = self.selected
         box = QMessageBox(self)
-        box.setWindowTitle("版本与推荐依据")
+        box.setWindowTitle(tr('Model files and device fit'))
         box.setTextFormat(Qt.PlainText)
-        box.setText(f"{v.repo}\n修订号 {v.revision}\n{len(v.parts)} 个文件\n\n"
-                    "按短文本对话估算。运行预留权重大小 × 1.15 + 2 GiB。"
-                    "显卡推荐还需至少 3 GiB 可用内存。磁盘预留两份权重加 1 GiB。\n"
-                    "同档优先显示 Q4_K_M，再按大小降序。引擎兼容性与实际速度需试运行。")
+        box.setText(tr('{0}\nRevision {1}\n{2} files\n\nShort-chat estimate: weights × 1.15 + 2 GiB. GPU recommendations also need 3 GiB of free system memory. Disk budget: two copies of the weights + 1 GiB.\nWithin each group, Q4_K_M comes first, then larger files. A test run verifies compatibility.', v.repo, v.revision, len(v.parts)))
         box.setDetailedText("\n".join(p["rfilename"]+"  "+catalog.file_size(p.get("size")) for p in v.parts))
         box.exec()
 
     def resume_job(self):
         from PySide6.QtWidgets import QInputDialog
-        options = {f"{v.repo} · {v.name} · {v.revision[:10]}":v for v in self.jobs}
-        title,ok = QInputDialog.getItem(self,"继续部署","选择要恢复的任务",list(options),0,False)
+        options = {f"{v.repo} · {localize.display_version(v.name)} · {v.revision[:10]}":v for v in self.jobs}
+        title,ok = QInputDialog.getItem(self,tr('Resume setup'),tr('Select a task to resume'),list(options),0,False)
         if ok:
             model = options[title]
             self.models[model.key] = self.selected = model
@@ -671,14 +699,14 @@ class Window(QWidget):
         self.cancel.show()
         self.progress.setValue(0)
         self.progress.show()
-        self.status.setText("下载并校验 · "+model.name)
+        self.status.setText(tr('Downloading and verifying · ')+localize.display_version(model.name))
         def progress(done):
             self.events.put(("progress",None,int(100*done/model.size),None))
         self.work("download",self.engine.deploy,model,self.folder,self.mode,progress,self.stop,self.report)
 
     def closeEvent(self,event):
         if "download" in self.pending or "reply" in self.pending:
-            self.status.setText("请先暂停下载，或等待当前部署与回复完成")
+            self.status.setText(tr('Pause the download or wait for setup and replies to finish.'))
             event.ignore()
         else:
             self.engine.close()
@@ -690,6 +718,7 @@ if __name__ == "__main__":
         from acceptance import run
         sys.exit(run(Chat, sys.argv[1] == "--test-offline"))
     app = QApplication(sys.argv)
+    app.setWindowIcon(QIcon(str(localize.ROOT / "resources/app.ico")))
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)
     window = Window()

@@ -1,0 +1,16 @@
+{
+  "Windows setup": "Windows 安装向导",
+  "Your local AI workspace": "你的本地 AI 工作台",
+  "Install for your Windows account. Your models and chats stay in your data folder.": "为当前 Windows 账号安装。模型和聊天记录保存在数据目录中。",
+  "Install": "安装",
+  "Cancel": "取消",
+  "Installing…": "正在安装…",
+  "Ready to use": "安装完成",
+  "Open LocalAI from the Start menu, or launch it now.": "现在可以打开 LocalAI，也可以稍后从开始菜单启动。",
+  "Open LocalAI": "打开 LocalAI",
+  "Close": "关闭",
+  "Setup failed": "安装失败",
+  "Windows Installer returned code ": "Windows 安装程序返回错误码 ",
+  "Simplified Chinese": "简体中文",
+  "Restart Windows to finish setup.": "请重启 Windows 完成安装。"
+}

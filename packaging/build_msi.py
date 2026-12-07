@@ -6,7 +6,7 @@ import sys
 import uuid
 
 fixture = "--upgrade-fixture" in sys.argv
-version = "0.0.9" if fixture else "0.1.1"
+version = "0.0.9" if fixture else "0.2.0"
 output = Path("build" if fixture else "dist")
 payload = Path("build/payload/LocalAI").resolve()
 namespace = uuid.UUID("273498e3-02ea-44c3-b794-62dd074db72b")

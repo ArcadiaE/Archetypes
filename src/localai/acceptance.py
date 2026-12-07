@@ -1,4 +1,5 @@
 """Opt-in installed-build integration test. Never opens the normal data folder."""
+from localize import tr
 import os
 from pathlib import Path
 import sys
@@ -46,14 +47,14 @@ def run(Chat, offline):
             if offline:
                 if len(chat.messages)<2:
                     raise RuntimeError("Missing saved conversation")
-                prompt = "我之前说的暗号是什么？只回答暗号。"
+                prompt = tr('What was the code word? Reply with just the code word.')
             else:
                 chat.new_session()
-                prompt = "请记住暗号是海豚。请重复这个暗号。"
+                prompt = tr('Remember the code word dolphin. Repeat the code word.')
             before = len(chat.messages)
             chat.input.setText(prompt)
             chat.submit()
-            if len(chat.messages)!=before+2 or "海豚" not in chat.messages[-1]["content"]:
+            if len(chat.messages)!=before+2 or tr('dolphin') not in chat.messages[-1]["content"]:
                 raise RuntimeError("Unexpected reply")
             owner.report("PASS "+owner.engine.version+" "+chat.messages[-1]["content"])
             return 0

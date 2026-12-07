@@ -7,6 +7,9 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import sys
+SOURCE = Path(__file__).resolve().parents[1] / "src/localai"
+sys.path.insert(0, str(SOURCE))
 import engine
 from PySide6.QtCore import QTimer
 from PySide6.QtTest import QTest
@@ -18,7 +21,7 @@ class HistoryTest(unittest.TestCase):
     def setUpClass(cls):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         cls.app = QApplication.instance() or QApplication([])
-        cls.Chat = runpy.run_path(str(Path(__file__).with_name("app.pyw")))["Chat"]
+        cls.Chat = runpy.run_path(str(SOURCE / "desktop.py"))["Chat"]
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -29,21 +32,21 @@ class HistoryTest(unittest.TestCase):
         o.records = {self.key: ("one", "digest")}
         o.pending = {}
         o.engine = Mock()
-        o.engine.reply.return_value = "测试回复"
+        o.engine.reply.return_value = "Test reply"
         o.mode, o.report = "managed", Mock()
         with closing(engine.database(o.folder)) as db, db:
             db.executemany("INSERT INTO turns VALUES (?,?,?,?,?)", [
-                (1,"two","legacy-x","往事","未完成"),
-                (2,"two","private","另一模型","鲸"),
-                (3,"one","a","第一问","蓝鲸"),
-                (4,"one","a","后续问题","50%")])
+                (1,"two","legacy-x","Old story","Incomplete"),
+                (2,"two","private","Another model","whale"),
+                (3,"one","a","First question","Blue whale"),
+                (4,"one","a","Follow-up question","50%")])
             db.execute("INSERT INTO imported VALUES ('legacy-x',1,1,0)")
         self.chat = self.Chat(o,self.key)
 
     def test_search_and_rename(self):
         w = self.chat
-        w.input.setText("草稿")
-        for query, count in [("鲸",1),("后续",1),("%",1),("_",0),("往事",1)]:
+        w.input.setText("Draft")
+        for query, count in [("whale",1),("Follow-up",1),("%",1),("_",0),("Old story",1)]:
             w.filter.setText(query)
             QTest.qWait(250)
             self.assertEqual(w.history.topLevelItemCount(),count)
@@ -53,11 +56,11 @@ class HistoryTest(unittest.TestCase):
         w.filter.clear()
         w.refresh_history()
         w.history.setCurrentItem(w.history.topLevelItem(0))
-        self.assertEqual(w.input.text(),"草稿")
-        with patch.object(QInputDialog,"getText",return_value=("  旅行  ",True)):
+        self.assertEqual(w.input.text(),"Draft")
+        with patch.object(QInputDialog,"getText",return_value=("  Travel  ",True)):
             w.rename.click()
-        self.assertEqual(self.Chat(self.owner,self.key).title,"旅行")
-        self.assertEqual(engine.sessions(self.owner.folder,"one","旅行"),[("a","旅行")])
+        self.assertEqual(self.Chat(self.owner,self.key).title,"Travel")
+        self.assertEqual(engine.sessions(self.owner.folder,"one","Travel"),[("a","Travel")])
         with self.assertRaises(ValueError):
             engine.rename_session(self.owner.folder,"a"," ")
 
@@ -79,20 +82,20 @@ class HistoryTest(unittest.TestCase):
     def test_backup(self):
         folder = self.owner.folder
         path = folder/"backup.localai"
-        engine.rename_session(folder,"a","旅行")
+        engine.rename_session(folder,"a","Travel")
         self.assertEqual(engine.backup_chats(folder,self.key,"one",path),2)
         with self.assertRaises(FileExistsError):
             engine.backup_chats(folder,self.key,"one",path)
-        self.assertNotIn("另一模型",path.read_text(encoding="utf-8"))
-        engine.rename_session(folder,"a","新标题")
+        self.assertNotIn("Another model",path.read_text(encoding="utf-8"))
+        engine.rename_session(folder,"a","New title")
         engine.delete_session(folder,"legacy-x")
         self.assertEqual(engine.restore_chats(folder,self.key,"one",path),(1,1))
         self.assertEqual(engine.restore_chats(folder,self.key,"one",path),(0,2))
-        self.assertIn(("a","新标题"),engine.sessions(folder,"one",""))
+        self.assertIn(("a","New title"),engine.sessions(folder,"one",""))
         restored = folder/"other"
         restored.mkdir()
         self.assertEqual(engine.restore_chats(restored,self.key,"reinstalled",path),(2,0))
-        self.assertEqual(engine.sessions(restored,"reinstalled","")[0],("a","旅行"))
+        self.assertEqual(engine.sessions(restored,"reinstalled","")[0],("a","Travel"))
         with closing(engine.database(restored)) as db:
             self.assertEqual(db.execute("SELECT original_id,complete FROM imported").fetchall(),[(1,0)])
 
@@ -108,17 +111,17 @@ class HistoryTest(unittest.TestCase):
         engine.delete_session(folder,"legacy-x")
         with self.assertRaises(ValueError):
             engine.restore_chats(folder,self.key,"one",path)
-        self.assertEqual(engine.sessions(folder,"one",""),[("a","第一问")])
+        self.assertEqual(engine.sessions(folder,"one",""),[("a","First question")])
 
     def test_send(self):
         w = self.chat
         self.owner.work = lambda name, generate: w.finish(generate(),None)
         w.new.click()
-        w.input.setText("新问题")
+        w.input.setText("New question")
         w.submit()
-        self.assertEqual(w.title,"新问题")
+        self.assertEqual(w.title,"New question")
         self.assertTrue(w.rename.isEnabled())
-        w.input.setText("追问")
+        w.input.setText("Next question")
         w.submit()
         self.assertEqual(len(w.messages),4)
         self.assertEqual(self.Chat(self.owner,self.key).messages,w.messages)

@@ -1,4 +1,5 @@
 """Local resource checks and revision-pinned Hugging Face GGUF downloads."""
+from localize import tr, shard_key
 import csv
 import hashlib
 import json
@@ -79,18 +80,18 @@ class Variant:
 
     def assess(self, resources):
         if self.issue:
-            return 2, "待核实", self.issue
+            return 2, tr('Needs review'), tr(self.issue)
         rank, label = capacity(self.size, resources)
         if rank == 2:
-            return rank, label, "检查存储目录权限或重新检测配置"
+            return rank, label, tr('Check folder permissions or run the hardware check again.')
         ram, gpu, disk = resources
         need = self.size / GIB * 1.15 + 2
         space = 2 * self.size / GIB + 1
         if rank == 4:
-            reason = f"建议预留 {space:.1f} GiB 磁盘空间，当前可用 {disk:.1f} GiB"
+            reason = tr('Allow {0:.1f} GiB of disk space. Currently free: {1:.1f} GiB.', space, disk)
         else:
-            free = "未知" if gpu is None else f"{gpu:.1f} GiB"
-            reason = f"预计运行需 {need:.1f} GiB · 可用显存 {free} · 可用内存 {ram:.1f} GiB"
+            free = tr('Unknown') if gpu is None else f"{gpu:.1f} GiB"
+            reason = tr('Estimated use: {0:.1f} GiB · Free VRAM: {1} · Free RAM: {2:.1f} GiB', need, free, ram)
         return rank, label, reason
 
 
@@ -103,21 +104,21 @@ def variants(data):
         name = file["rfilename"]
         if name in sizes:
             m = SHARD.fullmatch(name)
-            key = f"{m[1]} ({m[3]} 片)" if m else name
+            key = shard_key(m[1], m[3]) if m else name
             groups.setdefault(key, []).append(file)
     for name, parts in groups.items():
         size = sizes[parts[0]["rfilename"]]
         issue = ""
         if size == -1:
-            issue = "分片不完整"
+            issue = 'Incomplete file set'
         elif not size or not revision:
-            issue = "大小或版本未知"
+            issue = 'Unknown size or version'
         elif data.get("gated"):
-            issue = "发布者要求下载授权"
+            issue = 'Publisher approval required'
         elif not chat_candidate(data):
-            issue = "未确认是聊天权重"
+            issue = 'Chat model type unconfirmed'
         elif not all((p.get("lfs") or {}).get("sha256") for p in parts):
-            issue = "缺少 SHA-256 校验值"
+            issue = 'Missing SHA-256 checksum'
         yield Variant(repo, revision, name, parts, size, issue)
 
 
@@ -150,65 +151,65 @@ def page_url(query):
 
 def download(model, folder, progress, stop):
     if model.issue or not model.size:
-        raise ValueError("请先核实模型文件")
+        raise ValueError(tr('Check the model files first.'))
     target = folder / hashlib.sha256(repr(model.key).encode()).hexdigest()[:20]
     target.mkdir(exist_ok=True)
     if target.resolve().parent != folder.resolve():
-        raise ValueError("下载目录不在所选位置")
+        raise ValueError(tr('The download path is outside the selected folder.'))
     completed = 0
     for part in model.parts:
         if stop.is_set():
-            raise ValueError("下载已暂停，可在未完成任务中继续")
+            raise ValueError(tr('Download paused. Resume it in Unfinished downloads.'))
         source = part["rfilename"]
         name = source.rsplit("/", 1)[-1]
         if os.path.isreserved(name) or "\\" in name or not name.lower().endswith(".gguf"):
-            raise ValueError("文件名无效")
+            raise ValueError(tr('Invalid filename'))
         expected = (part.get("lfs") or {}).get("sha256")
         if not expected:
-            raise ValueError("发布者未提供 SHA-256 校验值")
+            raise ValueError(tr('The publisher did not provide a SHA-256 checksum.'))
         dest = target / name
         if dest.exists():
             with dest.open("rb") as f:
                 if hashlib.file_digest(f, "sha256").hexdigest() != expected:
-                    raise ValueError(f"已有文件校验失败，请检查 {dest}")
+                    raise ValueError(tr('Existing file failed verification. Check {0}', dest))
             completed += part["size"]
             continue
         path = dest.with_suffix(dest.suffix + ".part")
         if path.is_symlink() or (path.exists() and path.stat().st_nlink != 1):
-            raise ValueError("临时文件路径异常")
+            raise ValueError(tr('Invalid temporary file path'))
         size = part["size"]
         offset = path.stat().st_size if path.exists() else 0
         if offset > size:
             offset = 0
         if shutil.disk_usage(target).free < size-offset:
-            raise OSError("磁盘空间不足，清理后可继续")
+            raise OSError(tr('Disk is full. Free up space to resume.'))
         url = f"https://huggingface.co/{quote(model.repo)}/resolve/{model.revision}/{quote(source)}"
         if offset < size:
             request = Request(url, headers={"Range": f"bytes={offset}-"} if offset else {})
             with remote(request, timeout=30) as reply:
                 if reply.status == 206:
                     if reply.headers.get("Content-Range") != f"bytes {offset}-{size-1}/{size}":
-                        raise ValueError("服务器返回的文件范围不匹配，已保留原进度")
+                        raise ValueError(tr('The server returned a different byte range. Progress was saved.'))
                 elif reply.status == 200:
                     offset = 0
                 else:
-                    raise ValueError("服务器未返回有效文件")
+                    raise ValueError(tr('The server returned an invalid file.'))
                 progress(completed + offset)
                 with path.open("ab" if offset else "wb") as f:
                     while chunk := reply.read(1024 * 1024):
                         if stop.is_set():
-                            raise ValueError("下载已暂停，可在未完成任务中继续")
+                            raise ValueError(tr('Download paused. Resume it in Unfinished downloads.'))
                         if f.tell() + len(chunk) > size:
-                            raise ValueError("文件大小超过清单记录")
+                            raise ValueError(tr('File exceeds the expected size.'))
                         f.write(chunk)
                         progress(completed + f.tell())
         if path.stat().st_size != size:
-            raise ValueError("下载中断，已保留进度")
+            raise ValueError(tr('Download interrupted. Progress was saved.'))
         with path.open("rb") as f:
             actual = hashlib.file_digest(f, "sha256").hexdigest()
         if actual != expected:
             path.unlink()
-            raise ValueError(f"{name} 校验失败，请重试该分片")
+            raise ValueError(tr('Verification failed for {0}. Retry this file.', name))
         path.rename(dest)
         completed += part["size"]
     return target
