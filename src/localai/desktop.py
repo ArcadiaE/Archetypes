@@ -1,3 +1,4 @@
+import discovery
 import localize
 from localize import tr
 import os
@@ -331,6 +332,7 @@ class Window(QWidget):
         self.saved = None
         self.engine = engine.Engine()
         self.records = {}
+        self.bundles = {}
         self.mode = self.settings.value("mode","managed")
         root = QHBoxLayout(self)
         root.setContentsMargins(18, 18, 22, 18)
@@ -371,6 +373,7 @@ class Window(QWidget):
         left.addWidget(self.service)
         self.service_info = label(left)
         self.local = button(left,tr('Installed models and chats'),self.open_local)
+        self.bundle_button = button(left,tr("Downloaded model files"),self.open_bundle)
         left.addStretch()
         label(left,tr('Model storage'))
         self.path = QLineEdit()
@@ -383,7 +386,33 @@ class Window(QWidget):
         root.addLayout(right,1)
         right.setSpacing(12)
         label(right,tr('Model library'),"title")
-        label(right,tr('Search Hugging Face for chat models. Each installation is tested with a first reply.'))
+        label(right,tr("Search for a model, or narrow the results by type and publisher."))
+        filters = QHBoxLayout()
+        right.addLayout(filters)
+        label(filters,tr("Type"))
+        self.kind = QComboBox()
+        self.kind.addItem(tr("All types"), "all")
+        for key, text in discovery.LABELS.items():
+            self.kind.addItem(tr(text), key)
+        self.kind.setCurrentIndex(max(0,self.kind.findData(self.settings.value("catalogKind","all"))))
+        filters.addWidget(self.kind,1)
+        label(filters,tr("Publisher"))
+        self.publisher = QComboBox()
+        self.publisher.setEditable(True)
+        self.publisher.setInsertPolicy(QComboBox.NoInsert)
+        self.publisher.addItem(tr("All publishers"), "")
+        for publisher in discovery.PUBLISHERS:
+            self.publisher.addItem(tr("Qwen (Alibaba)") if publisher == "Qwen" else publisher,publisher)
+        previous = self.settings.value("catalogPublisher","")
+        index = self.publisher.findData(previous)
+        if index >= 0:
+            self.publisher.setCurrentIndex(index)
+        else:
+            self.publisher.setEditText(previous)
+        filters.addWidget(self.publisher,2)
+        self.kind.activated.connect(self.search)
+        self.publisher.activated.connect(self.search)
+        self.publisher.lineEdit().returnPressed.connect(self.search)
         search = QHBoxLayout()
         right.addLayout(search)
         self.input = QLineEdit()
@@ -398,10 +427,10 @@ class Window(QWidget):
         self.list = QTreeWidget()
         self.list.setRootIsDecorated(False)
         self.list.setUniformRowHeights(True)
-        self.list.setHeaderLabels([tr('Publisher / model'),tr('Variant'),tr('File size'),tr('Device fit')])
+        self.list.setHeaderLabels([tr('Publisher / model'),tr('Type'),tr('Variant'),tr('File size'),tr('Device fit')])
         self.list.header().setStretchLastSection(False)
         self.list.header().setSectionResizeMode(0,QHeaderView.Stretch)
-        for i,w in enumerate((130,102,162),1):
+        for i,w in enumerate((70,105,90,138),1):
             self.list.setColumnWidth(i,w)
         self.list.currentItemChanged.connect(self.show_detail)
         right.addWidget(self.list,1)
@@ -512,7 +541,8 @@ class Window(QWidget):
                 self.service.setEnabled(True)
                 self.saved = result
                 self.open.setVisible(bool(result))
-                self.status.setText(error or tr('Tested on this PC · ')+localize.display_version(self.deploying.name))
+                prefix = tr('Files downloaded · ') if self.deploying.files_only else tr('Tested on this PC · ')
+                self.status.setText(error or prefix+localize.display_version(self.deploying.name))
                 if not error:
                     self.selected = self.deploying
                 self.detect()
@@ -526,6 +556,13 @@ class Window(QWidget):
         self.settings.setValue("mode",self.mode)
         self.status.clear()
         self.detect()
+
+    def open_bundle(self):
+        choices = {f"{k[0]} · {localize.display_version(k[2])} · {k[1][:10]}": path for k,path in self.bundles.items()}
+        if choices:
+            title,ok = QInputDialog.getItem(self,tr("Downloaded model files"),tr("Choose a folder to open"),list(choices),0,False)
+            if ok:
+                os.startfile(choices[title])
 
     def open_local(self):
         from PySide6.QtWidgets import QInputDialog
@@ -558,11 +595,14 @@ class Window(QWidget):
         self.jobs = []
         try:
             self.records = engine.installed(self.folder,self.mode)
+            self.bundles = engine.downloaded(self.folder)
             self.jobs = engine.unfinished(self.folder,self.mode)
         except (OSError,engine.sqlite3.Error) as exc:
             self.records = {}
+            self.bundles = {}
             self.status.setText(tr('Could not read installed models · ')+str(exc))
         self.local.setEnabled(any(r[3] for r in self.records.values()) and "download" not in self.pending)
+        self.bundle_button.setEnabled(bool(self.bundles))
         self.resume.setVisible(bool(self.jobs) and "download" not in self.pending)
         self.resume.setText(tr('Unfinished downloads ({0})', len(self.jobs)))
         self.work("probe",engine.existing)
@@ -600,7 +640,12 @@ class Window(QWidget):
     def search(self):
         self.models.clear()
         self.errors.clear()
-        self.next_url = catalog.page_url(self.input.text().strip())
+        index = self.publisher.findText(self.publisher.currentText())
+        publisher = self.publisher.itemData(index) if index >= 0 else self.publisher.currentText().strip()
+        kind = self.kind.currentData()
+        self.settings.setValue("catalogKind",kind)
+        self.settings.setValue("catalogPublisher",publisher)
+        self.next_url = catalog.page_url(self.input.text().strip(),kind,publisher)
         self.render()
         self.load()
 
@@ -618,12 +663,13 @@ class Window(QWidget):
         ranked.sort(key=lambda pair:(not self.passed(pair[1]),pair[0][0],pair[1].quant!="Q4_K_M",-(pair[1].size or 0)))
         for (rank,name,reason),model in ranked:
             size = catalog.file_size(model.size) if model.size and model.size>0 else tr('Unknown')
-            item = QTreeWidgetItem(self.list,[model.repo,localize.display_version(model.quant),size,tr('Tested') if self.passed(model) else name])
+            state = tr('Downloaded') if model.key in self.bundles else tr('Tested') if self.passed(model) else name
+            item = QTreeWidgetItem(self.list,[model.repo,tr(discovery.LABELS[model.kind]),localize.display_version(model.quant),size,state])
             item.setData(0,Qt.UserRole,model)
             item.setToolTip(0,model.repo)
-            item.setToolTip(1,localize.display_version(model.name))
-            item.setToolTip(3,reason)
-            item.setForeground(3,QColor(("#85e2c4","#c7baff","#b6c1d4","#ffc48e","#ffc48e")[rank]))
+            item.setToolTip(2,localize.display_version(model.name))
+            item.setToolTip(4,reason)
+            item.setForeground(4,QColor(("#85e2c4","#c7baff","#b6c1d4","#ffc48e","#ffc48e")[rank]))
             if model.key==chosen:
                 target=item
         self.list.blockSignals(False)
@@ -650,11 +696,11 @@ class Window(QWidget):
         passed = bool(model and self.passed(model))
         self.chat_button.setVisible(passed)
         self.chat_button.setEnabled("download" not in self.pending)
-        self.get.setText(tr('Set up again') if passed else tr('Download and set up'))
+        self.get.setText(tr('Download files') if model and model.files_only else tr('Set up again') if passed else tr('Download and set up'))
         self.reason.clear()
         if model:
             rank,label,reason = model.assess(self.resources)
-            self.get.setEnabled(rank in (0,1,3) and "download" not in self.pending)
+            self.get.setEnabled(bool(model.size and model.size > 0 and not model.issue) and "download" not in self.pending)
             if passed:
                 reason = tr('Tested on this PC · ')+self.records[model.key][3]+"\n"+reason
             self.reason.setText(reason)
@@ -665,6 +711,8 @@ class Window(QWidget):
         box.setWindowTitle(tr('Model files and device fit'))
         box.setTextFormat(Qt.PlainText)
         box.setText(tr('{0}\nRevision {1}\n{2} files\n\nShort-chat estimate: weights × 1.15 + 2 GiB. GPU recommendations also need 3 GiB of free system memory. Disk budget: two copies of the weights + 1 GiB.\nWithin each group, Q4_K_M comes first, then larger files. A test run verifies compatibility.', v.repo, v.revision, len(v.parts)))
+        if v.files_only:
+            box.setText(tr("Download verified model files for use with a compatible runtime.")+"\n"+v.repo+"\n"+v.revision)
         box.setDetailedText("\n".join(p["rfilename"]+"  "+catalog.file_size(p.get("size")) for p in v.parts))
         box.exec()
 
@@ -682,6 +730,12 @@ class Window(QWidget):
         model = self.selected
         if not self.get.isEnabled() or not model:
             return
+        rank, _, reason = model.assess(self.resources)
+        if not model.files_only and rank in (2, 3, 4):
+            choice = QMessageBox.question(self,tr("Device estimate"),reason+"\n"+tr("Continue anyway?"),
+                                          QMessageBox.Yes | QMessageBox.No,QMessageBox.No)
+            if choice != QMessageBox.Yes:
+                return
         self.deploy(model)
 
     def deploy(self,model):

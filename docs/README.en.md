@@ -26,13 +26,17 @@ The installer includes Python and the desktop interface libraries. This test bui
 <a id="models"></a>
 ## Choose a model
 
-A model is the part that writes your replies. Downloads come in different sizes. A small version marked **GPU recommended** is a good place to start if one fits your graphics card.
+Choose Text, Image or Video, then a publisher. Leave either filter on All to browse more broadly. Use a keyword with either filter. Publishers correspond to Hugging Face accounts. You can also type an account name.
 
 ![Model library showing available memory, file sizes and estimated device fit](assets/library-en.png)
 
-1. Search for a model or publisher. Try `Qwen2.5-0.5B`. The app searches online for downloadable chat models.
+1. For chat, select Text and search for a model. Try `Qwen2.5-0.5B`. The app searches online for downloadable chat models.
 2. Compare **File size** and **Device fit**. Open **Files and requirements** to see the memory and disk estimate. A test run checks whether the chosen model actually works.
-3. Click **Download and set up**. The app verifies the files. It may also download Ollama, the program that runs models locally. When the test reply succeeds, click **Start chat**.
+3. Click **Download and set up**. The app verifies the files. It may also download Ollama, the program that runs models locally. When the test reply succeeds, click **Start chat**. If the hardware estimate is low, you can confirm and continue. The download needs sufficient free disk space.
+
+For Qwen image models, choose **Image** and **Qwen (Alibaba)**, then click **Download files**. Use **Downloaded model files** to open the saved folder. Image, video and Safetensors downloads require a compatible runtime for inference.
+
+![Image models from the Qwen publisher](assets/image-en.png)
 
 <a id="chat"></a>
 ## Chat and history

@@ -1,4 +1,5 @@
 """Local resource checks and revision-pinned Hugging Face GGUF downloads."""
+import discovery
 from localize import tr, shard_key
 import csv
 import hashlib
@@ -68,6 +69,8 @@ class Variant:
     parts: list
     size: int | None
     issue: str
+    kind: str = "text"
+    files_only: bool = False
 
     @property
     def key(self):
@@ -81,6 +84,8 @@ class Variant:
     def assess(self, resources):
         if self.issue:
             return 2, tr('Needs review'), tr(self.issue)
+        if self.files_only:
+            return 2, tr("Files only"), tr("Download verified model files for use with a compatible runtime.")
         rank, label = capacity(self.size, resources)
         if rank == 2:
             return rank, label, tr('Check folder permissions or run the hardware check again.')
@@ -98,6 +103,18 @@ class Variant:
 def variants(data):
     repo, revision = data["id"], data.get("sha", "")
     files = data.get("siblings", [])
+    task = data.get("pipeline_tag")
+    kind = next((key for key, tasks in discovery.TASKS.items() if task in tasks), "text")
+    if kind == "text" and not chat_candidate(data):
+        return
+    weights = [f for f in files if f["rfilename"].lower().endswith(".safetensors")]
+    if weights:
+        assets = [f for f in files if f["rfilename"].lower().endswith(ASSET_SUFFIXES)
+                  and not any(part.startswith(".") for part in f["rfilename"].split("/"))
+                  and not f["rfilename"].lower().endswith(".gguf")]
+        issue = manifest_issue(assets, revision, data.get("gated"))
+        size = sum(f.get("size") or 0 for f in assets)
+        yield Variant(repo, revision, "Safetensors", assets, size, issue, kind, True)
     sizes = gguf_sizes(files)
     groups = {}
     for file in files:
@@ -115,38 +132,60 @@ def variants(data):
             issue = 'Unknown size or version'
         elif data.get("gated"):
             issue = 'Publisher approval required'
-        elif not chat_candidate(data):
+        elif kind == "text" and not chat_candidate(data):
             issue = 'Chat model type unconfirmed'
         elif not all((p.get("lfs") or {}).get("sha256") for p in parts):
             issue = 'Missing SHA-256 checksum'
-        yield Variant(repo, revision, name, parts, size, issue)
+        yield Variant(repo, revision, name, parts, size, issue, kind, kind != "text")
 
 
-def read_page(url):
-    with remote(url) as response:
-        rows = json.load(response)
-        link = response.headers.get("Link", "")
-    match = re.search(r'<([^>]+)>;\s*rel="?next\b', link)
-    next_url = match[1] if match and match[1].startswith(API + "?") else None
-
-    def details(row):
-        try:
-            with remote(API + "/" + quote(row["id"]) + "?blobs=true") as response:
-                return list(variants({**row, **json.load(response)})), ""
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            return [], f"{row['id']} · {exc}"
-
-    models, errors = [], []
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        for group, error in pool.map(details, rows):
-            models.extend(group)
-            if error:
-                errors.append(error)
-    return models, errors, next_url
+ASSET_SUFFIXES = (".safetensors", ".gguf", ".json", ".txt", ".model", ".tiktoken",
+                  ".vocab", ".merges", ".jinja", ".yaml", ".yml", ".md")
 
 
-def page_url(query):
-    return search_url(query, True, limit=10)
+def manifest_issue(parts, revision, gated):
+    if gated:
+        return "Publisher approval required"
+    if not revision or any(not isinstance(p.get("size"), int) or p["size"] < 0 for p in parts):
+        return "Unknown size or version"
+    if any(not valid_digest(p) for p in parts):
+        return "Missing file checksum"
+    return ""
+
+
+def valid_digest(part):
+    if part.get("lfs"):
+        return re.fullmatch("[0-9a-f]{64}", part["lfs"].get("sha256", ""))
+    return re.fullmatch("[0-9a-f]{40}", part.get("blobId", ""))
+
+
+def file_digest(path, part):
+    with path.open("rb") as stream:
+        if part.get("lfs"):
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+        digest = hashlib.sha1()
+        digest.update(f"blob {part['size']}".encode() + bytes(1))
+        return hashlib.file_digest(stream, lambda: digest).hexdigest()
+
+
+def destination(target, source):
+    parts = source.split("/")
+    if any(not p or p.startswith(".") or p.endswith((".", " ")) or os.path.isreserved(p)
+           or chr(92) in p or ":" in p for p in parts):
+        raise ValueError(tr("Invalid filename"))
+    path = target.joinpath(*parts)
+    if not path.resolve().is_relative_to(target.resolve()):
+        raise ValueError(tr("Invalid filename"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def read_page(cursors):
+    return discovery.read_pages(cursors, remote, variants)
+
+
+def page_url(query, kind="all", publisher=""):
+    return discovery.page_urls(query, kind, publisher)
 
 
 def download(model, folder, progress, stop):
@@ -162,16 +201,16 @@ def download(model, folder, progress, stop):
             raise ValueError(tr('Download paused. Resume it in Unfinished downloads.'))
         source = part["rfilename"]
         name = source.rsplit("/", 1)[-1]
-        if os.path.isreserved(name) or "\\" in name or not name.lower().endswith(".gguf"):
+        allowed = ASSET_SUFFIXES if model.files_only else (".gguf",)
+        if not name.lower().endswith(allowed):
             raise ValueError(tr('Invalid filename'))
-        expected = (part.get("lfs") or {}).get("sha256")
-        if not expected:
+        expected = (part.get("lfs") or {}).get("sha256") or part.get("blobId")
+        if not valid_digest(part):
             raise ValueError(tr('The publisher did not provide a SHA-256 checksum.'))
-        dest = target / name
+        dest = destination(target, source if model.files_only else name)
         if dest.exists():
-            with dest.open("rb") as f:
-                if hashlib.file_digest(f, "sha256").hexdigest() != expected:
-                    raise ValueError(tr('Existing file failed verification. Check {0}', dest))
+            if file_digest(dest, part) != expected:
+                raise ValueError(tr('Existing file failed verification. Check {0}', dest))
             completed += part["size"]
             continue
         path = dest.with_suffix(dest.suffix + ".part")
@@ -203,10 +242,11 @@ def download(model, folder, progress, stop):
                             raise ValueError(tr('File exceeds the expected size.'))
                         f.write(chunk)
                         progress(completed + f.tell())
+        if size == 0 and not path.exists():
+            path.touch(exist_ok=False)
         if path.stat().st_size != size:
             raise ValueError(tr('Download interrupted. Progress was saved.'))
-        with path.open("rb") as f:
-            actual = hashlib.file_digest(f, "sha256").hexdigest()
+        actual = file_digest(path, part)
         if actual != expected:
             path.unlink()
             raise ValueError(tr('Verification failed for {0}. Retry this file.', name))

@@ -41,6 +41,7 @@ def database(folder):
         PRIMARY KEY(session,original_id))""")
     db.execute("""CREATE TABLE IF NOT EXISTS jobs (
         job TEXT, mode TEXT, manifest TEXT, PRIMARY KEY(job,mode))""")
+    db.execute("CREATE TABLE IF NOT EXISTS bundles (repo TEXT, revision TEXT, name TEXT, kind TEXT, directory TEXT, PRIMARY KEY(repo,revision,name))")
     return db
 
 
@@ -165,6 +166,15 @@ def unfinished(folder, mode):
     with closing(database(folder)) as db:
         return [catalog.Variant(**json.loads(row[0])) for row in
                 db.execute("SELECT manifest FROM jobs WHERE mode=? ORDER BY rowid DESC",(mode,))]
+
+
+def downloaded(folder):
+    if not (folder / "LocalAI.sqlite3").is_file():
+        return {}
+    with closing(database(folder)) as db:
+        rows = db.execute("SELECT repo,revision,name,directory FROM bundles").fetchall()
+    return {row[:3]: folder / row[3] for row in rows if Path(row[3]).name == row[3]
+            and (folder / row[3]).is_dir()}
 
 
 def installed(folder, mode):
@@ -308,6 +318,7 @@ class Engine:
                     raise RuntimeError(response.read(500).decode(errors="replace"))
 
     def deploy(self, model, folder, mode, progress, stop, report):
+        folder.mkdir(parents=True, exist_ok=True)
         job = json.dumps(model.key)
         with (folder / "deployment.lock").open("a+b") as lock:
             lock.seek(0)
@@ -327,6 +338,11 @@ class Engine:
         directory = catalog.download(model,folder,progress,stop)
         if stop.is_set():
             raise RuntimeError(tr('Paused. Verified files can be reused.'))
+        if model.files_only:
+            with closing(database(folder)) as db, db:
+                db.execute("INSERT OR REPLACE INTO bundles VALUES (?,?,?,?,?)",
+                           (*model.key, model.kind, directory.name))
+            return directory
         report(tr('Verified. Preparing the local service…'))
         self.connect(folder,mode,report)
         tags = self.tags()
