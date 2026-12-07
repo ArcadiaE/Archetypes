@@ -6,6 +6,8 @@ Windows 桌面聊天应用。用户可以在 Hugging Face 搜索 GGUF 模型。�
 
 ## Windows 测试安装包
 
+在 Windows x64 电脑上登录有仓库访问权限的 GitHub 账号。打开 [0.1.1 下载页](https://github.com/ArcadiaE/LocalAI-App/releases/tag/v0.1.1)，在 Assets 下选择 `LocalAI-0.1.1-x64.msi`。
+
 双击 MSI 安装后，在开始菜单打开 LocalAI App。安装包包含 Python 和界面运行库。首次部署模型需要联网。若未检测到 Ollama，独立服务模式会下载运行程序。
 
 安装版默认将数据保存在 `%LOCALAPPDATA%\LocalAI-App\Data`。设置与开发版分开保存。要沿用开发版的会话，退出开发版后，在安装版选择原来的下载目录和运行方式。卸载保留数据与设置。
