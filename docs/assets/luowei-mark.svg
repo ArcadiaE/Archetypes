@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">洛维 · Archetypes</title>
+  <rect x="5" y="5" width="246" height="246" rx="58" fill="#03041a" stroke="#302b52" stroke-width="2"/>
+  <g fill="none" stroke-linecap="round" stroke-width="15">
+    <path d="M101 72v53c0 24-14 39-34 39-8 0-15-2-21-7" stroke="#8992fa"/>
+    <path d="M143 58v65c0 33-19 55-48 60-8 1-15 1-22-1" stroke="#b0a6ff"/>
+    <path d="M185 46v77c0 43-25 73-64 80-7 1-14 2-21 1" stroke="#dcd8ff"/>
+  </g>
+</svg>

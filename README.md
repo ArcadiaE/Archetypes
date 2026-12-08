@@ -2,6 +2,8 @@
 
 # 洛维 · Archetypes
 
+<img align="right" width="96" height="96" src="docs/assets/luowei-mark.svg" alt="洛维标志，由三条回弯的线构成">
+
 洛维是一款 Windows AI 模型库。你可以从 Hugging Face 查找并下载文字、图片和视频模型。下载兼容的 GGUF 聊天模型后，点一下「部署模型」，就能在应用里和本机运行的模型对话。
 
 [下载 ModIsle v0.3.0（Windows x64）](https://github.com/ArcadiaE/ModIsle/releases/download/v0.3.0/ModIsle-Setup-0.3.0-x64.exe) · [发布说明](https://github.com/ArcadiaE/ModIsle/releases/tag/v0.3.0) · [English](#english)
