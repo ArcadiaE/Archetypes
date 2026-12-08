@@ -9,9 +9,17 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
+[assembly: AssemblyTitle("ModIsle Setup")]
+[assembly: AssemblyProduct("ModIsle")]
+[assembly: AssemblyCompany("ArcadiaE")]
+[assembly: AssemblyDescription("ModIsle for Windows")]
+[assembly: AssemblyVersion("0.2.1.0")]
+[assembly: AssemblyFileVersion("0.2.1.0")]
+
 internal sealed class Setup : Form
 {
     private readonly Dictionary<string,string> chinese;
+    private readonly Label product = new Label();
     private readonly ComboBox language = new ComboBox();
     private readonly Label heading = new Label(), message = new Label();
     private readonly Button primary = new Button(), cancel = new Button();
@@ -19,7 +27,7 @@ internal sealed class Setup : Form
     private bool busy, complete;
     private static string Executable {
         get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                  @"Programs\LocalAI-App\LocalAI.exe"); }
+                                  @"Programs\ModIsle\ModIsle.exe"); }
     }
 
     private Setup()
@@ -36,7 +44,9 @@ internal sealed class Setup : Form
         Font = new Font("Segoe UI", 10);
         BackColor = Color.FromArgb(23,29,45);
         ForeColor = Color.White;
-        var product = new Label { Text = "LocalAI   /   0.2.0", ForeColor = Color.FromArgb(153,228,212), AutoSize = true, Location = new Point(26,24) };
+        product.ForeColor = Color.FromArgb(153,228,212);
+        product.AutoSize = true;
+        product.Location = new Point(26,24);
         language.SetBounds(370,18,150,32);
         language.DropDownStyle = ComboBoxStyle.DropDownList;
         language.Items.AddRange(new object[] {"English",chinese["Simplified Chinese"]});
@@ -63,11 +73,12 @@ internal sealed class Setup : Form
     private string T(string text) { return language.SelectedIndex == 1 ? chinese[text] : text; }
     private void RefreshLabels()
     {
-        Text = "LocalAI · " + T("Windows setup");
+        product.Text = T("ModIsle") + "   /   0.2.1";
+        Text = T("ModIsle") + " · " + T("Windows setup");
         heading.Text = T(complete ? "Ready to use" : "Your local AI workspace");
-        message.Text = T(complete ? "Open LocalAI from the Start menu, or launch it now." :
+        message.Text = T(complete ? "Open ModIsle from the Start menu, or launch it now." :
                                    "Install for your Windows account. Your models and chats stay in your data folder.");
-        primary.Text = T(complete ? "Open LocalAI" : "Install");
+        primary.Text = T(complete ? "Open ModIsle" : "Install");
         cancel.Text = T(complete ? "Close" : "Cancel");
     }
 
@@ -93,9 +104,9 @@ internal sealed class Setup : Form
 
     private static int Install()
     {
-        string scratch = Path.Combine(Path.GetTempPath(), "LocalAI-" + Guid.NewGuid().ToString("N"));
+        string scratch = Path.Combine(Path.GetTempPath(), "ModIsle-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(scratch);
-        string payload = Path.Combine(scratch, "LocalAI.msi");
+        string payload = Path.Combine(scratch, "ModIsle.msi");
         try
         {
             using (var data = Assembly.GetExecutingAssembly().GetManifestResourceStream("installer.msi"))

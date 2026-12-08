@@ -1,12 +1,14 @@
-<p align="center"><img src="assets/banner.svg" alt="LocalAI for Windows"></p>
+<p align="center"><img src="assets/banner.svg" alt="ModIsle for Windows"></p>
 
 <p align="center"><a href="../README.md">简体中文</a> · English</p>
 
-# LocalAI
+# ModIsle
 
-Download an AI model to your Windows PC and chat with it. Reopen a conversation whenever you want. Once a model has been set up, you can use it offline.
+Find text, image and video models for your Windows PC. Check the estimated memory requirements before downloading. Once a chat model is set up, you can chat offline and pick up the conversation later.
 
-[Download the Windows installer (64-bit)](https://github.com/ArcadiaE/LocalAI-App/releases/download/v0.2.0/LocalAI-Setup-0.2.0-x64.exe) · [Version 0.2.0 release notes](https://github.com/ArcadiaE/LocalAI-App/releases/tag/v0.2.0)
+[Download the Windows installer (64-bit)](https://github.com/ArcadiaE/ModIsle/releases/download/v0.2.1/ModIsle-Setup-0.2.1-x64.exe) · [Version 0.2.1 release notes](https://github.com/ArcadiaE/ModIsle/releases/tag/v0.2.1)
+
+Upgrading from LocalAI? ModIsle uses your existing model folder and chat history.
 
 ## Contents
 
@@ -16,8 +18,8 @@ Download an AI model to your Windows PC and chat with it. Reopen a conversation 
 ## Install
 
 1. Sign in to a GitHub account with access to this private repository. Use the download link above on your Windows PC.
-2. Double-click `LocalAI-Setup-0.2.0-x64.exe`. Choose English in the top-right corner of the window and click **Install**.
-3. Click **Open LocalAI**. Next time, look for `LocalAI App` in the Start menu.
+2. Double-click `ModIsle-Setup-0.2.1-x64.exe`. Choose English in the top-right corner of the window and click **Install**.
+3. Click **Open ModIsle**. Next time, look for `ModIsle` in the Start menu.
 
 <img src="assets/setup-en.png" width="540" alt="Windows setup with a language selector and an Install button">
 
@@ -57,6 +59,6 @@ In the main window, use the language selector near the top left to choose Englis
 
 **Can I use it without internet?** Installed models can chat offline. Search and first-time downloads require an internet connection.
 
-**Why is there no GPU recommendation?** LocalAI checks free video memory on NVIDIA cards. If that reading is unavailable, it estimates fit using system memory. Try a smaller model and check **Files and requirements**.
+**Why is there no GPU recommendation?** ModIsle checks free video memory on NVIDIA cards. If that reading is unavailable, it estimates fit using system memory. Try a smaller model and check **Files and requirements**.
 
 **Where are the build instructions?** See the [developer guide](development.md). The [component inventory](distribution.md) lists the remaining distribution checks.

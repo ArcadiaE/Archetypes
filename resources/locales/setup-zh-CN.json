@@ -6,11 +6,12 @@
   "Cancel": "取消",
   "Installing…": "正在安装…",
   "Ready to use": "安装完成",
-  "Open LocalAI from the Start menu, or launch it now.": "现在可以打开 LocalAI，也可以稍后从开始菜单启动。",
-  "Open LocalAI": "打开 LocalAI",
+  "Open ModIsle from the Start menu, or launch it now.": "现在可以打开 模屿，也可以稍后从开始菜单启动。",
+  "Open ModIsle": "打开 模屿",
   "Close": "关闭",
   "Setup failed": "安装失败",
   "Windows Installer returned code ": "Windows 安装程序返回错误码 ",
   "Simplified Chinese": "简体中文",
-  "Restart Windows to finish setup.": "请重启 Windows 完成安装。"
+  "Restart Windows to finish setup.": "请重启 Windows 完成安装。",
+  "ModIsle": "模屿 ModIsle"
 }

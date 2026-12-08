@@ -6,9 +6,9 @@ import sys
 import uuid
 
 fixture = "--upgrade-fixture" in sys.argv
-version = "0.0.9" if fixture else "0.2.0"
+version = "0.0.9" if fixture else "0.2.1"
 output = Path("build" if fixture else "dist")
-payload = Path("build/payload/LocalAI").resolve()
+payload = Path("build/payload/ModIsle").resolve()
 namespace = uuid.UUID("273498e3-02ea-44c3-b794-62dd074db72b")
 
 
@@ -16,12 +16,12 @@ def guid(name):
     return "{" + str(uuid.uuid5(namespace,name)).upper() + "}"
 
 
-if not m.AMD64 or not (payload/"LocalAI.exe").is_file():
+if not m.AMD64 or not (payload/"ModIsle.exe").is_file():
     raise RuntimeError("Expected a Windows x64 build")
 output.mkdir(exist_ok=True)
 upgrade = guid("upgrade")
-db = m.init_database(str(output/f"LocalAI-{version}-x64.msi"),schema,
-                     "LocalAI App",guid(version),version,"ArcadiaE")
+db = m.init_database(str(output/f"ModIsle-{version}-x64.msi"),schema,
+                     "ModIsle",guid(version),version,"ArcadiaE")
 info = db.GetSummaryInformation(1)
 info.SetProperty(m.PID_WORDCOUNT,10)
 info.Persist()
@@ -37,11 +37,11 @@ m.add_data(db,"Upgrade",[(upgrade,None,version,None,0,None,"OLDER"),
                          (upgrade,version,None,None,2,None,"NEWER")])
 m.add_data(db,"LaunchCondition",[("Installed OR NOT NEWER","A newer version is installed.")])
 cab = m.CAB("payload.cab")
-m.Feature(db,"Main","LocalAI",None,1).set_current()
+m.Feature(db,"Main","ModIsle",None,1).set_current()
 root = m.Directory(db,cab,None,str(payload),"TARGETDIR","SourceDir")
 local = m.Directory(db,cab,root,".","LocalAppDataFolder",".")
 programs = m.Directory(db,cab,local,".","Programs","Programs")
-app = m.Directory(db,cab,programs,".","INSTALLDIR","LocalAI-App")
+app = m.Directory(db,cab,programs,".","INSTALLDIR","ModIsle")
 m.Directory(db,cab,root,".","ProgramMenuFolder",".")
 
 
@@ -49,7 +49,7 @@ def collect(directory,path):
     for child in sorted(path.iterdir()):
         if (child.is_symlink() or child.is_junction() or child.name.lower() in
                 {"downloads","ollamamodels","ollamahome",".env","settings.ini"}
-                or child.suffix.lower() in {".db",".gguf",".localai",".part",".safetensors",".log"}
+                or child.suffix.lower() in {".db",".gguf",".modisle",".localai",".part",".safetensors",".log"}
                 or ".sqlite" in child.name.lower()):
             raise ValueError(child)
         rel = child.relative_to(payload).as_posix()
@@ -57,11 +57,11 @@ def collect(directory,path):
         if child.is_dir():
             collect(m.Directory(db,cab,directory,child.name,ident,child.name),child)
         else:
-            directory.start_component(ident,flags=0,keyfile=child.name,uuid=guid(rel))
+            directory.start_component(ident,flags=0,keyfile=child.name,uuid=guid("ModIsle/" + rel))
             directory.add_file(child.name)
-            if rel == "LocalAI.exe":
-                m.add_data(db,"Shortcut",[("Start","ProgramMenuFolder","LocalAI App",ident,
-                    "[INSTALLDIR]LocalAI.exe",None,None,None,None,None,1,"INSTALLDIR")])
+            if rel == "ModIsle.exe":
+                m.add_data(db,"Shortcut",[("Start","ProgramMenuFolder","ModIsle",ident,
+                    "[INSTALLDIR]ModIsle.exe",None,None,None,None,None,1,"INSTALLDIR")])
 
 
 collect(app,payload)

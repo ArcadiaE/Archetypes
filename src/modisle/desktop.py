@@ -69,7 +69,7 @@ class Chat(QDialog):
         self.owner = owner
         self.key = key
         self.name, self.digest = owner.records[key][:2]
-        self.setWindowTitle(tr('LocalAI · Chat'))
+        self.setWindowTitle(tr('ModIsle · Chat'))
         self.resize(1040,680)
         root = QHBoxLayout(self)
         panel = QFrame()
@@ -132,12 +132,12 @@ class Chat(QDialog):
     def backup(self):
         path,_ = QFileDialog.getSaveFileName(self,
             tr('Back up these chats to a new, unencrypted file'),
-            tr('Chat-')+uuid.uuid4().hex[:8]+".localai",tr('Chat backups (*.localai)'),
+            tr('Chat-')+uuid.uuid4().hex[:8]+".modisle",tr('Chat backups (*.modisle)'),
             options=QFileDialog.DontConfirmOverwrite)
         if not path:
             return
-        if not path.lower().endswith(".localai"):
-            path += ".localai"
+        if not path.lower().endswith(".modisle"):
+            path += ".modisle"
         try:
             count = engine.backup_chats(self.owner.folder,self.key,self.name,Path(path))
         except FileExistsError:
@@ -149,7 +149,7 @@ class Chat(QDialog):
 
     def recover(self):
         path,_ = QFileDialog.getOpenFileName(self,tr('Restore missing chats and skip existing ones'),
-                                             "",tr('Chat backups (*.localai)'))
+                                             "",tr('Chat backups (*.modisle *.localai)'))
         if not path:
             return
         try:
@@ -312,15 +312,32 @@ class Window(QWidget):
         self.resize(1200, 770)
         self.setMinimumSize(930, 665)
         if getattr(sys,"frozen",False):
-            home = Path(os.environ["LOCALAPPDATA"]) / "LocalAI-App"
+            base = Path(os.environ["LOCALAPPDATA"])
+            home = base / "ModIsle"
+            legacy = base / "LocalAI-App"
             self.settings = QSettings(str(home / "settings.ini"), QSettings.IniFormat)
+            if not self.settings.contains("brandVersion"):
+                previous = QSettings(str(legacy / "settings.ini"), QSettings.IniFormat)
+                for key in previous.allKeys():
+                    if not self.settings.contains(key):
+                        self.settings.setValue(key,previous.value(key))
+                if not self.settings.contains("folder") and (legacy / "Data").is_dir():
+                    self.settings.setValue("folder",str(legacy / "Data"))
+                self.settings.setValue("brandVersion",1)
+                self.settings.sync()
             default = home / "Data"
         else:
-            self.settings = QSettings("LocalAI", "Desktop")
+            self.settings = QSettings("ModIsle", "Desktop")
+            if not self.settings.contains("brandVersion"):
+                previous = QSettings("LocalAI", "Desktop")
+                for key in previous.allKeys():
+                    if not self.settings.contains(key):
+                        self.settings.setValue(key,previous.value(key))
+                self.settings.setValue("brandVersion",1)
             default = localize.ROOT / "Downloads"
         default_language = "zh-CN" if localize.QLocale.system().name().startswith("zh") else "en"
         localize.set_language(self.settings.value("language", default_language))
-        self.setWindowTitle(tr("LocalAI · Model library"))
+        self.setWindowTitle(tr("ModIsle · Model library"))
         self.folder = Path(self.settings.value("folder", str(default)))
         self.events = queue.Queue()
         self.pending = {}
@@ -343,7 +360,7 @@ class Window(QWidget):
         root.addWidget(side)
         left = QVBoxLayout(side)
         left.setContentsMargins(18,20,18,20)
-        label(left,"LocalAI","title")
+        label(left,tr("ModIsle"),"title")
         label(left,platform.platform().split("-SP")[0])
         self.language_box = QComboBox()
         self.language_box.addItem("English", "en")

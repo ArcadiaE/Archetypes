@@ -26,8 +26,13 @@ from localize import ROOT
 HERE = ROOT
 
 
+def database_path(folder):
+    legacy = folder / "LocalAI.sqlite3"
+    return legacy if legacy.is_file() else folder / "ModIsle.sqlite3"
+
+
 def database(folder):
-    db = sqlite3.connect(folder / "LocalAI.sqlite3")
+    db = sqlite3.connect(database_path(folder))
     db.execute("""CREATE TABLE IF NOT EXISTS models (
         repo TEXT, revision TEXT, variant TEXT, mode TEXT,
         name TEXT, digest TEXT, version TEXT, checked TEXT,
@@ -82,9 +87,9 @@ def backup_chats(folder, key, name, path):
             WHERE t.model=? OR t.session LIKE 'legacy-%' ORDER BY t.id""",(name,)).fetchall()
     if not rows:
         raise ValueError(tr('No chats to back up.'))
-    data = json.dumps(dict(format="LocalAI-1",key=key,name=name,rows=rows),ensure_ascii=False)
+    data = json.dumps(dict(format="ModIsle-1",key=key,name=name,rows=rows),ensure_ascii=False)
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
-        staged = Path(tmp)/"backup.localai"
+        staged = Path(tmp)/"backup.modisle"
         staged.write_text(data,encoding="utf-8")
         staged.rename(path)  # Windows rejects an existing destination.
     return len({row[0] for row in rows})
@@ -92,7 +97,7 @@ def backup_chats(folder, key, name, path):
 
 def restore_chats(folder, key, name, path):
     data = json.loads(path.read_text(encoding="utf-8"))
-    if (not isinstance(data,dict) or data.get("format") != "LocalAI-1"
+    if (not isinstance(data,dict) or data.get("format") not in ("ModIsle-1", "LocalAI-1")
             or not isinstance(data.get("name"),str) or not isinstance(data.get("rows"),list)
             or not data["rows"]):
         raise ValueError(tr('Invalid chat backup.'))
@@ -161,7 +166,7 @@ def import_history(folder, source):
 
 
 def unfinished(folder, mode):
-    if not (folder / "LocalAI.sqlite3").exists():
+    if not database_path(folder).exists():
         return []
     with closing(database(folder)) as db:
         return [catalog.Variant(**json.loads(row[0])) for row in
@@ -169,7 +174,7 @@ def unfinished(folder, mode):
 
 
 def downloaded(folder):
-    if not (folder / "LocalAI.sqlite3").is_file():
+    if not database_path(folder).is_file():
         return {}
     with closing(database(folder)) as db:
         rows = db.execute("SELECT repo,revision,name,directory FROM bundles").fetchall()
@@ -178,7 +183,7 @@ def downloaded(folder):
 
 
 def installed(folder, mode):
-    if not (folder / "LocalAI.sqlite3").exists():
+    if not database_path(folder).exists():
         return {}
     with closing(database(folder)) as db:
         rows = db.execute("SELECT repo,revision,variant,name,digest,version,checked "
@@ -350,7 +355,7 @@ class Engine:
         if record and tags.get(record[0]) == record[1]:
             name,digest = record[:2]
         else:
-            name = "localai-" + directory.name + "-" + uuid.uuid4().hex[:8] + ":latest"
+            name = "modisle-" + directory.name + "-" + uuid.uuid4().hex[:8] + ":latest"
             files = {}
             for part in model.parts:
                 filename = Path(part["rfilename"]).name

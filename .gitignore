@@ -6,6 +6,7 @@ __pycache__/
 /*.pdf
 *.sqlite*
 *.localai
+*.modisle
 *.db
 *.gguf
 *.part

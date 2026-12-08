@@ -1,12 +1,14 @@
-<p align="center"><img src="docs/assets/banner.svg" alt="LocalAI Windows 桌面应用"></p>
+<p align="center"><img src="docs/assets/banner.svg" alt="模屿 ModIsle 桌面应用"></p>
 
 <p align="center">简体中文 · <a href="docs/README.en.md">English</a></p>
 
-# LocalAI
+# 模屿 ModIsle
 
-在自己的 Windows 电脑上下载 AI 模型，和它聊天。下次打开应用，还能找到上次的对话。首次下载需要联网，装好的模型可以离线使用。
+模屿让你按电脑配置挑选模型。在模型库中搜索文字、图片或视频模型，下载到自己的电脑。聊天模型部署完成后，即可断网使用，历史对话保存在本机。
 
-[下载 Windows 安装程序（64 位）](https://github.com/ArcadiaE/LocalAI-App/releases/download/v0.2.0/LocalAI-Setup-0.2.0-x64.exe)　·　[查看 0.2.0 测试版](https://github.com/ArcadiaE/LocalAI-App/releases/tag/v0.2.0)
+[下载 Windows 安装程序（64 位）](https://github.com/ArcadiaE/ModIsle/releases/download/v0.2.1/ModIsle-Setup-0.2.1-x64.exe)　·　[查看 0.2.1 测试版](https://github.com/ArcadiaE/ModIsle/releases/tag/v0.2.1)
+
+从旧版 LocalAI 升级时，模屿会沿用原来的模型目录和聊天记录。
 
 ## 目录
 
@@ -16,8 +18,8 @@
 ## 安装应用
 
 1. 在 Windows 电脑上点击上方下载链接。仓库目前是私有的，请先登录有访问权限的 GitHub 账号。
-2. 双击下载的 `LocalAI-Setup-0.2.0-x64.exe`。在安装向导右上角选“简体中文”，然后点“安装”。
-3. 安装完成后点“打开 LocalAI”。以后也可以在开始菜单搜索 `LocalAI App`。
+2. 双击下载的 `ModIsle-Setup-0.2.1-x64.exe`。在安装向导右上角选“简体中文”，然后点“安装”。
+3. 安装完成后点“打开模屿”。以后也可以在开始菜单搜索 `ModIsle`。
 
 <img src="docs/assets/setup-zh-CN.png" width="540" alt="Windows 安装向导，右上角可选语言，右下角是安装按钮">
 

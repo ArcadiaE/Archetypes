@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import sys
-SOURCE = Path(__file__).resolve().parents[1] / "src/localai"
+SOURCE = Path(__file__).resolve().parents[1] / "src/modisle"
 sys.path.insert(0, str(SOURCE))
 import engine
 from PySide6.QtCore import QTimer
@@ -81,7 +81,7 @@ class HistoryTest(unittest.TestCase):
 
     def test_backup(self):
         folder = self.owner.folder
-        path = folder/"backup.localai"
+        path = folder/"backup.modisle"
         engine.rename_session(folder,"a","Travel")
         self.assertEqual(engine.backup_chats(folder,self.key,"one",path),2)
         with self.assertRaises(FileExistsError):
@@ -99,9 +99,24 @@ class HistoryTest(unittest.TestCase):
         with closing(engine.database(restored)) as db:
             self.assertEqual(db.execute("SELECT original_id,complete FROM imported").fetchall(),[(1,0)])
 
+    def test_previous_brand_data(self):
+        folder = self.owner.folder
+        engine.database_path(folder).rename(folder / "LocalAI.sqlite3")
+        self.assertIn(("a","First question"),engine.sessions(folder,"one",""))
+        path = folder/"saved.localai"
+        engine.backup_chats(folder,self.key,"one",path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(data["format"],"ModIsle-1")
+        data["format"] = "LocalAI-1"
+        path.write_text(json.dumps(data),encoding="utf-8")
+        restored = folder/"restored"
+        restored.mkdir()
+        self.assertEqual(engine.restore_chats(restored,self.key,"one",path),(2,0))
+        self.assertTrue((restored/"ModIsle.sqlite3").is_file())
+
     def test_invalid_backup(self):
         folder = self.owner.folder
-        path = folder/"backup.localai"
+        path = folder/"backup.modisle"
         engine.backup_chats(folder,self.key,"one",path)
         with self.assertRaises(ValueError):
             engine.restore_chats(folder,("other",),"one",path)

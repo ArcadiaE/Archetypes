@@ -17,7 +17,7 @@ def loopback_only(event, args):
 
 
 def run(Chat, offline):
-    folder = Path(os.environ["LOCALAPPDATA"]) / "LocalAI-Acceptance"
+    folder = Path(os.environ["LOCALAPPDATA"]) / "ModIsle-Acceptance"
     folder.mkdir(exist_ok=True)
     os.environ["PATH"] = str(Path(os.environ["SystemRoot"]) / "System32")
     os.environ["LOCALAPPDATA"] = str(folder)

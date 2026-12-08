@@ -1,4 +1,4 @@
-LocalAI App 0.2.0 / Windows x64 / internal testing
+ModIsle 0.2.1 / Windows x64 / internal testing
 
 Python, psutil and the PyInstaller bootloader have accompanying license
 texts in Python.txt, psutil.txt and PyInstaller.txt.
