@@ -40,7 +40,8 @@ def run(Chat, offline):
         owner.report = lambda line: print(line,file=log,flush=True)
         try:
             if not offline:
-                owner.engine.deploy(model,folder,"managed",lambda _:None,threading.Event(),owner.report)
+                owner.engine.download(model,folder,"managed",lambda _:None,threading.Event())
+                owner.engine.deploy(model,folder,"managed",owner.report)
             owner.records = engine.installed(folder,"managed")
             chat = Chat(owner,model.key)
             owner.work = lambda kind,generate: chat.finish(generate(),None)

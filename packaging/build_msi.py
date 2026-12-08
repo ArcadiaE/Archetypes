@@ -6,7 +6,7 @@ import sys
 import uuid
 
 fixture = "--upgrade-fixture" in sys.argv
-version = "0.0.9" if fixture else "0.2.1"
+version = "0.0.9" if fixture else "0.3.0"
 output = Path("build" if fixture else "dist")
 payload = Path("build/payload/ModIsle").resolve()
 namespace = uuid.UUID("273498e3-02ea-44c3-b794-62dd074db72b")
@@ -29,10 +29,12 @@ order = {"LaunchConditions":300,"RemoveExistingProducts":1501}
 for rows in (sequence.InstallUISequence,sequence.InstallExecuteSequence):
     rows[:] = [(a,c,order.get(a,n)) for a,c,n in rows if n>0]
 m.add_tables(db,sequence)
+m.add_data(db,"CustomAction",[("RememberDirectory",51,"ARPINSTALLLOCATION","[INSTALLDIR]")])
+m.add_data(db,"InstallExecuteSequence",[("RememberDirectory",None,1100)])
 # All files belong to this private application directory. Copy them even if
 # costing saw the same DLL in the old product before its removal.
 m.add_data(db,"Property",[("UpgradeCode",upgrade),("REINSTALLMODE","amus"),
-                          ("SecureCustomProperties","OLDER;NEWER")])
+                          ("SecureCustomProperties","OLDER;NEWER;INSTALLDIR")])
 m.add_data(db,"Upgrade",[(upgrade,None,version,None,0,None,"OLDER"),
                          (upgrade,version,None,None,2,None,"NEWER")])
 m.add_data(db,"LaunchCondition",[("Installed OR NOT NEWER","A newer version is installed.")])

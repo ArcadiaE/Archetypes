@@ -1,5 +1,6 @@
 import discovery
 import localize
+from html import escape
 from localize import tr
 import os
 import platform
@@ -13,36 +14,45 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QSettings, QTimer
 from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QPlainTextEdit,
+    QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QTextEdit,
     QInputDialog, QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton, QTreeWidget,
-    QTreeWidgetItem, QVBoxLayout, QWidget,
+    QTreeWidgetItem, QVBoxLayout, QWidget, QTabBar,
 )
 import catalog
 import engine
 
 STYLE = """
-QWidget {color:#e7ebf6; font:14px 'Microsoft YaHei UI';}
-#window, QDialog, QMessageBox {background:#141925;}
-QPlainTextEdit {background:#202738; border-radius:10px; padding:12px;font-size:16px;}
-#side, #detail {background:#202738;border-radius:14px;}
-QLabel#title {font-size:26px;font-weight:600;}
-QLabel#sub {font-size:13px;color:#acbad3;}
-QLabel#metric {font-size:18px;color:#99e4d4;}
-QPushButton, QComboBox, QLineEdit {background:#2c364c;border:1px solid #394761;
- border-radius:8px;padding:8px 12px;}
-QLineEdit {background:#202738;}
-QPushButton:hover {background:#415071;}
-QPushButton#primary {background:#b8aeff;color:#181b32;font-weight:600;}
-QPushButton#primary:hover {background:#d0c9ff;}
-QPushButton:disabled, QPushButton#primary:disabled {color:#8e99b0;background:#293246;}
-QTreeWidget, QComboBox QAbstractItemView {background:#1b2231;border:none;outline:none;}
-QTreeWidget::item {height:39px;border-bottom:1px solid #293449;padding-left:6px;}
-QTreeWidget::item:selected {background:#403e68;color:white;}
-QHeaderView::section {background:#2a3448;color:#c6d3ea;border:none;padding:9px;}
-QProgressBar {background:#222c41;border:none;border-radius:5px;text-align:center;}
-QProgressBar::chunk {background:#6556b2;border-radius:5px;}
-QToolTip {background:#28334a;color:white;}
+QWidget {font:14px 'Microsoft YaHei UI'; color:#173c40;}
+#window,QDialog,QMessageBox,QInputDialog {background:#f1f5f2;}
+#side {background:#153d41; border-radius:18px;}
+#side QLabel {color:#d8e8e2;}
+#side QLabel#sub {color:#b9d1c9;}
+#side QLabel#metric {color:#b5f1ce;font-weight:600;}
+#side QLabel#title {color:white;}
+QLabel#title {font-size:29px;font-weight:700;}
+QLabel#sub {font-size:13px;color:#496668;}
+QLabel#metric {font-size:17px;color:#146c59;font-weight:600;}
+#detail,#filters {background:#ffffff;border:1px solid #cdded5;border-radius:14px;}
+QPushButton,QLineEdit,QComboBox {border:1px solid #bed2c9;background:white;border-radius:8px;padding:7px 10px;}
+QComboBox QAbstractItemView {background:white;color:#163d3c;selection-background-color:#cae9da;}
+QPushButton:hover {background:#e2f1e6;border-color:#77aa97;}
+QPushButton#primary {background:#116354;color:white;border:1px solid #116354;font-weight:600;}
+QPushButton#primary:hover {background:#0b5248;}
+QPushButton:disabled,QPushButton#primary:disabled {background:#edf1ee;color:#7c928c;border-color:#d6e0da;}
+#side QPushButton,#side QLineEdit,#side QComboBox {background:#255056;color:#fff;border-color:#48706d;}
+#side QPushButton:hover {background:#32665e;}
+QTabBar::tab {background:transparent;color:#577473;border-bottom:3px solid transparent;padding:8px 19px;}
+QTabBar::tab:selected {color:#0d634f;border-bottom-color:#13836d;font-weight:600;}
+QTreeWidget,QTextEdit {background:white;alternate-background-color:#f5faf6;border:1px solid #cdded5;border-radius:12px;outline:none;}
+QTreeWidget::item {height:41px;border-bottom:1px solid #e5ede7;padding-left:6px;}
+QTreeWidget::item:selected {background:#d3ebdf;color:#143e33;}
+QHeaderView::section {background:#e5eee7;color:#3f605a;font-size:12px;border:none;padding:9px;}
+QTextEdit {font-size:16px;padding:14px;selection-background-color:#b7deca;}
+QProgressBar {background:#d9e6df;border:none;border-radius:4px;text-align:center;}
+QProgressBar::chunk {background:#59b297;border-radius:4px;}
+QToolTip {background:#153d41;color:white;border:0;padding:4px;}
 """
+
 
 
 def label(layout, text="", kind="sub"):
@@ -105,7 +115,8 @@ class Chat(QDialog):
         row.setStretch(0,1)
         self.rename = button(row,tr('Rename'),self.rename_current)
         self.delete = button(row,tr('Delete'),self.delete_current)
-        self.log = QPlainTextEdit()
+        self.log = QTextEdit()
+        self.log.document().setDocumentMargin(16)
         self.log.setReadOnly(True)
         layout.addWidget(self.log,1)
         self.info = label(layout,tr('Local inference · 4,096-token context · Older messages may be omitted in long chats'))
@@ -253,6 +264,13 @@ class Chat(QDialog):
         self.session = None
         self.load_sessions()
 
+    def append_message(self, role, text, user=False):
+        color = "#eaf6ef" if user else "#f0f3f8"
+        sender = escape(role)
+        body = escape(text).replace("\n","<br>")
+        self.log.append(f'<table width="100%" cellpadding="11" cellspacing="0"><tr><td bgcolor="{color}">'
+                        f'<b style="color:#35635d">{sender}</b><br>{body}</td></tr></table><br>')
+
     def restore(self):
         self.messages = []
         self.log.clear()
@@ -265,7 +283,8 @@ class Chat(QDialog):
                     self.messages.extend([dict(role="user",content=question),dict(role="assistant",content=answer)])
                 title = tr('Model') if model==self.name else model
                 note = "" if complete else tr(' [Incomplete reply, excluded from context]')
-                self.log.appendPlainText(tr('You\n{0}\n\n{1}\n{2}{3}\n', question, title, answer, note))
+                self.append_message(tr('You'),question,True)
+                self.append_message(title,answer+note)
         self.input.setFocus()
 
     def submit(self):
@@ -275,7 +294,7 @@ class Chat(QDialog):
         for widget in self.controls:
             widget.setEnabled(False)
         self.info.setText(tr('Writing a reply…'))
-        self.log.appendPlainText(tr('You\n')+prompt)
+        self.append_message(tr('You'),prompt,True)
         messages = [*self.messages,dict(role="user",content=prompt)]
         def generate():
             self.owner.engine.connect(self.owner.folder,self.owner.mode,self.owner.report)
@@ -309,7 +328,7 @@ class Window(QWidget):
     def __init__(self, query=""):
         super().__init__()
         self.setObjectName("window")
-        self.resize(1200, 770)
+        self.resize(1240, 830)
         self.setMinimumSize(930, 665)
         if getattr(sys,"frozen",False):
             base = Path(os.environ["LOCALAPPDATA"])
@@ -349,6 +368,7 @@ class Window(QWidget):
         self.saved = None
         self.engine = engine.Engine()
         self.records = {}
+        self.shelf = {}
         self.bundles = {}
         self.mode = self.settings.value("mode","managed")
         root = QHBoxLayout(self)
@@ -360,8 +380,14 @@ class Window(QWidget):
         root.addWidget(side)
         left = QVBoxLayout(side)
         left.setContentsMargins(18,20,18,20)
-        label(left,tr("ModIsle"),"title")
-        label(left,platform.platform().split("-SP")[0])
+        brand = QHBoxLayout()
+        left.addLayout(brand)
+        mark = QLabel()
+        mark.setPixmap(QIcon(str(localize.ROOT/"resources/app.ico")).pixmap(44,44))
+        brand.addWidget(mark)
+        label(brand,("ModIsle" if localize.language == "en" else tr("ModIsle desktop")),"title")
+        brand.addStretch()
+        label(left,tr("This computer"))
         self.language_box = QComboBox()
         self.language_box.addItem("English", "en")
         self.language_box.addItem(localize.CHINESE["Simplified Chinese"], "zh-CN")
@@ -403,9 +429,18 @@ class Window(QWidget):
         root.addLayout(right,1)
         right.setSpacing(12)
         label(right,tr('Model library'),"title")
-        label(right,tr("Search for a model, or narrow the results by type and publisher."))
+        self.tabs = QTabBar()
+        self.tabs.setDrawBase(False)
+        self.tabs.addTab(tr("Explore models"))
+        self.tabs.addTab(tr("My downloads"))
+        right.addWidget(self.tabs)
+        self.filter_card = QFrame()
+        self.filter_card.setObjectName("filters")
+        right.addWidget(self.filter_card)
+        filter_layout = QVBoxLayout(self.filter_card)
+        filter_layout.setContentsMargins(15,12,15,12)
         filters = QHBoxLayout()
-        right.addLayout(filters)
+        filter_layout.addLayout(filters)
         label(filters,tr("Type"))
         self.kind = QComboBox()
         self.kind.addItem(tr("All types"), "all")
@@ -431,7 +466,7 @@ class Window(QWidget):
         self.publisher.activated.connect(self.search)
         self.publisher.lineEdit().returnPressed.connect(self.search)
         search = QHBoxLayout()
-        right.addLayout(search)
+        filter_layout.addLayout(search)
         self.input = QLineEdit()
         self.input.setPlaceholderText(tr('Search models or publishers'))
         self.input.setText(query)
@@ -444,6 +479,7 @@ class Window(QWidget):
         self.list = QTreeWidget()
         self.list.setRootIsDecorated(False)
         self.list.setUniformRowHeights(True)
+        self.list.setAlternatingRowColors(True)
         self.list.setHeaderLabels([tr('Publisher / model'),tr('Type'),tr('Variant'),tr('File size'),tr('Device fit')])
         self.list.header().setStretchLastSection(False)
         self.list.header().setSectionResizeMode(0,QHeaderView.Stretch)
@@ -456,14 +492,15 @@ class Window(QWidget):
         right.addWidget(frame)
         panel = QVBoxLayout(frame)
         panel.setContentsMargins(16,14,16,14)
-        self.name = label(panel,tr('Select a version for details'),"")
+        self.name = label(panel,tr('Select a version for details'),"metric")
         self.reason = label(panel)
         actions = QHBoxLayout()
         panel.addLayout(actions)
         self.files = button(actions,tr('Files and requirements'),self.show_files)
         actions.addStretch()
         self.chat_button = button(actions,tr('Start chat'),lambda:self.open_chat(self.selected.key),True)
-        self.get = button(actions,tr('Download and set up'),self.start_download,True)
+        self.get = button(actions,tr('Download files'),self.start_download,True)
+        self.setup = button(actions,tr('Deploy model'),self.start_deploy,True)
         self.progress = QProgressBar()
         self.progress.hide()
         right.addWidget(self.progress)
@@ -479,6 +516,7 @@ class Window(QWidget):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.poll)
         self.timer.start(100)
+        self.tabs.currentChanged.connect(self.render)
         self.detect()
         self.search()
 
@@ -486,7 +524,7 @@ class Window(QWidget):
         code = self.language_box.currentData()
         if code == localize.language:
             return
-        if any(task in self.pending for task in ("download", "reply")):
+        if any(task in self.pending for task in ("download", "deploy", "reply")):
             self.language_box.blockSignals(True)
             self.language_box.setCurrentIndex(int(localize.language == "zh-CN"))
             self.language_box.blockSignals(False)
@@ -551,14 +589,14 @@ class Window(QWidget):
             elif kind == "reply":
                 self.chat.finish(result,error)
                 self.work("probe",engine.existing)
-            elif kind == "download":
+            elif kind in ("download","deploy"):
                 self.progress.hide()
                 self.cancel.hide()
                 self.change.setEnabled(True)
                 self.service.setEnabled(True)
                 self.saved = result
                 self.open.setVisible(bool(result))
-                prefix = tr('Files downloaded · ') if self.deploying.files_only else tr('Tested on this PC · ')
+                prefix = tr('Files downloaded · ') if kind == 'download' else tr('Deployed · ')
                 self.status.setText(error or prefix+localize.display_version(self.deploying.name))
                 if not error:
                     self.selected = self.deploying
@@ -613,10 +651,12 @@ class Window(QWidget):
         try:
             self.records = engine.installed(self.folder,self.mode)
             self.bundles = engine.downloaded(self.folder)
+            self.shelf = engine.saved_variants(self.folder)
             self.jobs = engine.unfinished(self.folder,self.mode)
         except (OSError,engine.sqlite3.Error) as exc:
             self.records = {}
             self.bundles = {}
+            self.shelf = {}
             self.status.setText(tr('Could not read installed models · ')+str(exc))
         self.local.setEnabled(any(r[3] for r in self.records.values()) and "download" not in self.pending)
         self.bundle_button.setEnabled(bool(self.bundles))
@@ -676,17 +716,20 @@ class Window(QWidget):
         self.list.blockSignals(True)
         self.list.clear()
         target = None
-        ranked = [(v.assess(self.resources),v) for v in self.models.values()]
+        local = self.tabs.currentIndex() == 1
+        self.filter_card.setVisible(not local)
+        entries = self.shelf if local else self.models
+        ranked = [(v.assess(self.resources),v) for v in entries.values()]
         ranked.sort(key=lambda pair:(not self.passed(pair[1]),pair[0][0],pair[1].quant!="Q4_K_M",-(pair[1].size or 0)))
         for (rank,name,reason),model in ranked:
             size = catalog.file_size(model.size) if model.size and model.size>0 else tr('Unknown')
-            state = tr('Downloaded') if model.key in self.bundles else tr('Tested') if self.passed(model) else name
+            state = tr('Deployed') if self.passed(model) else tr('Downloaded') if model.key in self.bundles else name
             item = QTreeWidgetItem(self.list,[model.repo,tr(discovery.LABELS[model.kind]),localize.display_version(model.quant),size,state])
             item.setData(0,Qt.UserRole,model)
             item.setToolTip(0,model.repo)
             item.setToolTip(2,localize.display_version(model.name))
             item.setToolTip(4,reason)
-            item.setForeground(4,QColor(("#85e2c4","#c7baff","#b6c1d4","#ffc48e","#ffc48e")[rank]))
+            item.setForeground(4,QColor(("#107053","#4d5992","#536c70","#94541b","#94541b")[rank]))
             if model.key==chosen:
                 target=item
         self.list.blockSignals(False)
@@ -694,7 +737,9 @@ class Window(QWidget):
             self.list.setCurrentItem(target or self.list.topLevelItem(0))
         else:
             self.show_detail(None)
-        if "page" not in self.pending:
+        if local:
+            self.info.setText(tr("{0} saved versions",len(ranked)) if ranked else tr("Downloaded files will appear here."))
+        elif "page" not in self.pending:
             available=sum(a[0]==0 for a,_ in ranked)
             summary=tr('{0} versions · {1} estimated to fit your GPU', len(ranked), available) if ranked else tr('No matching versions')
             if self.errors:
@@ -711,15 +756,19 @@ class Window(QWidget):
         self.files.setEnabled(bool(model))
         self.get.setEnabled(False)
         passed = bool(model and self.passed(model))
+        busy = "download" in self.pending or "deploy" in self.pending
+        saved = bool(model and model.key in self.bundles)
         self.chat_button.setVisible(passed)
-        self.chat_button.setEnabled("download" not in self.pending)
-        self.get.setText(tr('Download files') if model and model.files_only else tr('Set up again') if passed else tr('Download and set up'))
+        self.chat_button.setEnabled(not busy)
+        self.setup.setVisible(bool(model and not model.files_only))
+        self.setup.setEnabled(saved and not busy and not passed)
+        self.get.setText(tr("Download again") if saved else tr("Download files"))
         self.reason.clear()
         if model:
-            rank,label,reason = model.assess(self.resources)
-            self.get.setEnabled(bool(model.size and model.size > 0 and not model.issue) and "download" not in self.pending)
+            _,_,reason = model.assess(self.resources)
+            self.get.setEnabled(bool(model.size and model.parts and not model.issue) and not busy)
             if passed:
-                reason = tr('Tested on this PC · ')+self.records[model.key][3]+"\n"+reason
+                reason = tr("Deployed · ")+self.records[model.key][3]+"\n"+reason
             self.reason.setText(reason)
 
     def show_files(self):
@@ -741,22 +790,20 @@ class Window(QWidget):
             model = options[title]
             self.models[model.key] = self.selected = model
             self.render()
-            self.deploy(model)
+            self.begin_task(model,"download")
 
     def start_download(self):
         model = self.selected
         if not self.get.isEnabled() or not model:
             return
-        rank, _, reason = model.assess(self.resources)
-        if not model.files_only and rank in (2, 3, 4):
-            choice = QMessageBox.question(self,tr("Device estimate"),reason+"\n"+tr("Continue anyway?"),
-                                          QMessageBox.Yes | QMessageBox.No,QMessageBox.No)
-            if choice != QMessageBox.Yes:
-                return
-        self.deploy(model)
+        self.begin_task(model,"download")
 
-    def deploy(self,model):
-        if "download" in self.pending:
+    def start_deploy(self):
+        if self.selected and self.setup.isEnabled():
+            self.begin_task(self.selected,"deploy")
+
+    def begin_task(self,model,task):
+        if "download" in self.pending or "deploy" in self.pending:
             return
         self.resume.hide()
         self.stop = threading.Event()
@@ -767,16 +814,21 @@ class Window(QWidget):
         self.change.setEnabled(False)
         self.get.setEnabled(False)
         self.open.hide()
+        self.setup.setEnabled(False)
+        if task == "deploy":
+            self.status.setText(tr("Deploying · ")+localize.display_version(model.name))
+            self.work("deploy",self.engine.deploy,model,self.folder,self.mode,self.report)
+            return
         self.cancel.show()
         self.progress.setValue(0)
         self.progress.show()
         self.status.setText(tr('Downloading and verifying · ')+localize.display_version(model.name))
         def progress(done):
             self.events.put(("progress",None,int(100*done/model.size),None))
-        self.work("download",self.engine.deploy,model,self.folder,self.mode,progress,self.stop,self.report)
+        self.work("download",self.engine.download,model,self.folder,self.mode,progress,self.stop)
 
     def closeEvent(self,event):
-        if "download" in self.pending or "reply" in self.pending:
+        if any(k in self.pending for k in ("download","deploy","reply")):
             self.status.setText(tr('Pause the download or wait for setup and replies to finish.'))
             event.ignore()
         else:

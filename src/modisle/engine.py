@@ -1,6 +1,6 @@
 """Local Ollama service and per-folder deployment records."""
 from localize import tr
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import asdict
 import msvcrt
 import hashlib
@@ -47,6 +47,7 @@ def database(folder):
     db.execute("""CREATE TABLE IF NOT EXISTS jobs (
         job TEXT, mode TEXT, manifest TEXT, PRIMARY KEY(job,mode))""")
     db.execute("CREATE TABLE IF NOT EXISTS bundles (repo TEXT, revision TEXT, name TEXT, kind TEXT, directory TEXT, PRIMARY KEY(repo,revision,name))")
+    db.execute("CREATE TABLE IF NOT EXISTS manifests (repo TEXT, revision TEXT, name TEXT, manifest TEXT, PRIMARY KEY(repo,revision,name))")
     return db
 
 
@@ -180,6 +181,34 @@ def downloaded(folder):
         rows = db.execute("SELECT repo,revision,name,directory FROM bundles").fetchall()
     return {row[:3]: folder / row[3] for row in rows if Path(row[3]).name == row[3]
             and (folder / row[3]).is_dir()}
+
+
+def saved_variants(folder):
+    if not database_path(folder).is_file():
+        return {}
+    paths = downloaded(folder)
+    with closing(database(folder)) as db:
+        rows = db.execute("SELECT manifest FROM manifests").fetchall()
+        bundles = db.execute("SELECT repo,revision,name,kind FROM bundles").fetchall()
+    variants = [catalog.Variant(**json.loads(row[0])) for row in rows]
+    result = {v.key:v for v in variants if v.key in paths}
+    for repo,revision,name,kind in bundles:
+        key = repo,revision,name
+        if key in paths and key not in result:
+            result[key] = catalog.Variant(repo,revision,name,[],None,"",kind,True)
+    return result
+
+
+@contextmanager
+def model_lock(folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / "deployment.lock").open("a+b") as lock:
+        lock.seek(0)
+        try:
+            msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+        except OSError:
+            raise RuntimeError(tr("Another model is being set up in this folder. Try again later.")) from None
+        yield
 
 
 def installed(folder, mode):
@@ -322,33 +351,32 @@ class Engine:
                 if response.status >= 400:
                     raise RuntimeError(response.read(500).decode(errors="replace"))
 
-    def deploy(self, model, folder, mode, progress, stop, report):
-        folder.mkdir(parents=True, exist_ok=True)
+    def download(self, model, folder, mode, progress, stop):
         job = json.dumps(model.key)
-        with (folder / "deployment.lock").open("a+b") as lock:
-            lock.seek(0)
-            try:
-                msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
-            except OSError:
-                raise RuntimeError(tr('Another model is being set up in this folder. Try again later.')) from None
+        manifest = json.dumps(asdict(model))
+        with model_lock(folder):
             with closing(database(folder)) as db, db:
-                db.execute("INSERT OR REPLACE INTO jobs VALUES (?,?,?)",
-                           (job,mode,json.dumps(asdict(model))))
-            result = self._deploy(model,folder,mode,progress,stop,report)
-            with closing(database(folder)) as db, db:
-                db.execute("DELETE FROM jobs WHERE job=? AND mode=?",(job,mode))
-            return result
-
-    def _deploy(self, model, folder, mode, progress, stop, report):
-        directory = catalog.download(model,folder,progress,stop)
-        if stop.is_set():
-            raise RuntimeError(tr('Paused. Verified files can be reused.'))
-        if model.files_only:
+                db.execute("INSERT OR REPLACE INTO jobs VALUES (?,?,?)",(job,mode,manifest))
+            directory = catalog.download(model,folder,progress,stop)
             with closing(database(folder)) as db, db:
                 db.execute("INSERT OR REPLACE INTO bundles VALUES (?,?,?,?,?)",
-                           (*model.key, model.kind, directory.name))
+                           (*model.key,model.kind,directory.name))
+                db.execute("INSERT OR REPLACE INTO manifests VALUES (?,?,?,?)",(*model.key,manifest))
+                db.execute("DELETE FROM jobs WHERE job=? AND mode=?",(job,mode))
             return directory
-        report(tr('Verified. Preparing the local service…'))
+
+    def deploy(self, model, folder, mode, report):
+        with model_lock(folder):
+            directory = downloaded(folder).get(model.key)
+            if not directory or model.files_only or not model.parts:
+                raise ValueError(tr("Download this GGUF version before deploying it."))
+            for part in model.parts:
+                path = directory / Path(part["rfilename"]).name
+                if not path.is_file() or catalog.file_digest(path,part) != part["lfs"]["sha256"]:
+                    raise ValueError(tr("Model files have changed. Download this version again."))
+            return self._import_model(model,directory,folder,mode,report)
+
+    def _import_model(self, model, directory, folder, mode, report):
         self.connect(folder,mode,report)
         tags = self.tags()
         record = installed(folder,mode).get(model.key)
@@ -367,13 +395,8 @@ class Engine:
                 raise RuntimeError(tr('Ollama did not confirm the import.'))
             digest = self.tags()[name]
         with closing(database(folder)) as db, db:
-            db.execute("INSERT OR REPLACE INTO models VALUES (?,?,?,?,?,?,?,NULL)",
+            db.execute("INSERT OR REPLACE INTO models VALUES (?,?,?,?,?,?,?,datetime('now','localtime'))",
                        (*model.key,mode,name,digest,self.version))
-        report(tr('Imported. Testing the first reply…'))
-        self.reply(name,digest,[{"role":"user","content":tr('Reply with one number. What is two plus three?')}])
-        with closing(database(folder)) as db, db:
-            db.execute("UPDATE models SET checked=datetime('now','localtime') WHERE name=? AND mode=?",
-                       (name,mode))
         return directory
 
     def reply(self,name,digest,messages):

@@ -38,18 +38,23 @@ class LibraryTest(unittest.TestCase):
                 window.input.setText("Qwen-Image")
                 window.search()
                 self.assertEqual(window.next_url, discovery.page_urls("Qwen-Image","image","Qwen"))
-                model = catalog.Variant("example/model","revision","weights.gguf",[],10*catalog.GIB,"")
+                model = catalog.Variant("example/model","revision","weights.gguf",[{"rfilename":"weights.gguf"}],10*catalog.GIB,"")
                 window.models = {model.key:model}
                 for resources in [(2,1,50),(2,1,12),(None,None,None)]:
                     window.resources = resources
                     window.render()
                     self.assertTrue(window.get.isEnabled())
-                    with patch.object(QMessageBox,"question",return_value=QMessageBox.Yes), patch.object(window,"deploy") as deploy:
+                    with patch.object(window,"begin_task") as start:
                         window.get.click()
-                        deploy.assert_called_once_with(model)
-                with patch.object(QMessageBox,"question",return_value=QMessageBox.No),patch.object(window,"deploy") as deploy:
-                    window.get.click()
-                    deploy.assert_not_called()
+                        start.assert_called_once_with(model,"download")
+                    self.assertFalse(window.setup.isEnabled())
+                    window.bundles = {model.key: Path(tmp)}
+                    window.render()
+                    self.assertTrue(window.setup.isEnabled())
+                    with patch.object(window,"begin_task") as start:
+                        window.setup.click()
+                        start.assert_called_once_with(model,"deploy")
+                    window.bundles = {}
                 model.issue = "Incomplete file set"
                 window.render()
                 self.assertFalse(window.get.isEnabled())

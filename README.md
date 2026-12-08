@@ -1,64 +1,132 @@
-<p align="center"><img src="docs/assets/banner.svg" alt="模屿 ModIsle 桌面应用"></p>
-
-<p align="center">简体中文 · <a href="docs/README.en.md">English</a></p>
+<p align="center"><img src="docs/assets/banner.svg" alt="模屿 ModIsle"></p>
+<p align="center"><a href="#chinese">简体中文</a>　·　<a href="#english">English</a></p>
 
 # 模屿 ModIsle
 
-模屿让你按电脑配置挑选模型。在模型库中搜索文字、图片或视频模型，下载到自己的电脑。聊天模型部署完成后，即可断网使用，历史对话保存在本机。
+Windows 本地模型库 · A local model library for Windows
 
-[下载 Windows 安装程序（64 位）](https://github.com/ArcadiaE/ModIsle/releases/download/v0.2.1/ModIsle-Setup-0.2.1-x64.exe)　·　[查看 0.2.1 测试版](https://github.com/ArcadiaE/ModIsle/releases/tag/v0.2.1)
+[下载 Windows x64 安装程序 · Download for Windows](https://github.com/ArcadiaE/ModIsle/releases/download/v0.3.0/ModIsle-Setup-0.3.0-x64.exe)　·　[0.3.0 发布说明 · Release notes](https://github.com/ArcadiaE/ModIsle/releases/tag/v0.3.0)
 
-从旧版 LocalAI 升级时，模屿会沿用原来的模型目录和聊天记录。
+<a id="chinese"></a>
+## 简体中文
 
-## 目录
+在自己的电脑上挑选 AI 模型，下载后可以先收藏，想用时再部署。已部署的聊天模型支持离线续聊。
 
-[安装应用](#install) · [选一个模型](#models) · [聊天与历史记录](#chat) · [切换语言](#language) · [常见问题](#help)
+[安装](#zh-install)　[选模型](#zh-library)　[部署与聊天](#zh-chat)　[常见问题](#zh-faq)　[English](#english)
 
-<a id="install"></a>
-## 安装应用
+![模型库实景，左栏显示本机配置，右侧可按类型和厂商搜索](docs/assets/library-zh-CN.png)
 
-1. 在 Windows 电脑上点击上方下载链接。仓库目前是私有的，请先登录有访问权限的 GitHub 账号。
-2. 双击下载的 `ModIsle-Setup-0.2.1-x64.exe`。在安装向导右上角选“简体中文”，然后点“安装”。
-3. 安装完成后点“打开模屿”。以后也可以在开始菜单搜索 `ModIsle`。
+<a id="zh-install"></a>
+### 安装与存储
 
-<img src="docs/assets/setup-zh-CN.png" width="540" alt="Windows 安装向导，右上角可选语言，右下角是安装按钮">
+双击下载的 `ModIsle-Setup-0.3.0-x64.exe`。在“程序安装位置”直接输入路径或点“浏览”，选一个空文件夹，然后点“安装”。安装完成后，开始菜单中会出现 ModIsle。此测试版尚未签名，下载私有仓库附件需要登录有访问权限的 GitHub 账号。
 
-安装包已附带应用所需的 Python 和界面运行库。此测试版尚未签名，Windows 可能显示发布者提示。
+**程序和模型可以放在不同的盘。** 安装向导决定程序放在哪里。第一次打开应用，在左侧“模型存储位置”点“选择目录”，就能把模型、下载任务和聊天记录放在容量较大的盘上。
 
-<a id="models"></a>
-## 选一个模型
+<details><summary>查看安装向导</summary>
 
-先按用途选“文字”“图片”或“视频”，再选厂商。两个筛选框都可保留“全部”。搜索框可以和筛选一起用。厂商名称对应模型发布者的 Hugging Face 账号，也可以自己输入账号名。
+<img src="docs/assets/setup-zh-CN.png" width="560" alt="安装向导中的程序目录输入框和浏览按钮">
 
-![模型下载页显示显卡、文件大小和各版本的本机估算](docs/assets/library-zh-CN.png)
+</details>
 
-1. 要聊天，先选“文字”。在搜索框输入模型名称，例如 `Qwen2.5-0.5B`。应用会联网查找可下载的聊天模型。
-2. 查看“文件大小”和“本机估算”。点“文件与依据”可以查看需要多少内存和磁盘空间。推荐表示容量估算，实际运行效果要等部署后才能确认。
-3. 选中版本，点“下载并部署”。应用会校验文件。首次使用时还可能下载本地运行程序 Ollama。等到显示“本机试跑通过”，就能点“开始聊天”。容量估算偏低时仍可确认继续安装。下载仍需有实际可写的磁盘空间。
+<a id="zh-library"></a>
+### 选模型并下载
 
-要找千问的图片模型，选择“图片”和“千问（阿里巴巴）”，也可再输入关键词。选中结果后点“下载模型文件”。可以在“已下载的模型文件”中打开保存位置。图片、视频和 Safetensors 模型当前提供文件下载，要生成图片或视频需使用兼容的运行程序。
+在“浏览模型”输入关键词，例如 `Qwen`，或者先选“图片”，再选“千问（阿里巴巴）”。类型和厂商都可以留在“全部”。结果会显示文件大小和本机容量估算。
 
-![在图片分类中按千问筛选模型](docs/assets/image-zh-CN.png)
+点“下载模型文件”后，模屿把文件存到本机并校验完整性。**下载完成后由你决定是否部署。** 图片、视频和 Safetensors 模型目前提供文件下载，生成内容需要另配兼容的运行程序。
 
-<a id="chat"></a>
-## 聊天与历史记录
+<details><summary>查看千问图片模型的筛选结果</summary>
 
-输入消息后按 Enter。重开应用时，点左侧“已部署模型与会话”，选择原来的模型，就能继续聊。聊天侧栏可以按标题或正文搜索，也可以重命名、备份和恢复对话。
+![选择图片类型和千问厂商后的模型列表](docs/assets/image-zh-CN.png)
 
-![聊天窗口展示示例徒步清单，左侧可以搜索历史会话](docs/assets/chat-zh-CN.png)
+</details>
 
-图中使用示例对话。自己的记录保存在所选数据目录中。换电脑时可以用“备份聊天”导出记录，再在另一台电脑的同一模型版本中点“恢复聊天”。备份文件是明文，请妥善保管。
+<a id="zh-chat"></a>
+### 部署与聊天
 
-<a id="language"></a>
-## 切换语言
+1. 打开“我的下载”，选中已经下载的 GGUF 聊天模型。
+2. 点“部署模型”。模屿会将文件导入本地 Ollama。显存或系统内存偏低时仍可部署。首次使用可能需要联网下载 Ollama。
+3. 点“开始聊天”，输入问题并发送。模型此时才开始生成回复。下次可以从“已部署模型与会话”继续原来的对话。
 
-打开应用主窗口，在左上角的语言框中选择 `English` 或“简体中文”。应用会记住选择。历史消息保留输入时的语言。下载或生成回复期间，请等当前任务结束后再切换。
+![我的下载页面，部署按钮位于所选模型的下方](docs/assets/downloads-zh-CN.png)
 
-<a id="help"></a>
-## 常见问题
+<details><summary>查看聊天和历史记录</summary>
 
-**没有网络还能用吗？** 已部署的模型可以在本机续聊。搜索和首次下载需要联网。
+![聊天页中的徒步清单示例及左侧历史记录](docs/assets/chat-zh-CN.png)
 
-**为什么没有推荐 GPU 的版本？** 当前版本读取 NVIDIA 显卡的可用显存。读不到显存时，应用按系统内存估算。可以选择更小的模型，并查看“文件与依据”。
+历史记录可以按标题和消息搜索。换电脑前，可在聊天页备份，然后在另一台电脑的同一模型版本中恢复。备份为明文，请保存在私人目录。
 
-**在哪里看源码和构建说明？** 见[开发指南](docs/development.md)。随安装包提供的第三方声明见[组件许可说明](docs/distribution.md)。
+</details>
+
+<a id="zh-faq"></a>
+### 常见问题
+
+**内存不够会怎样？** 容量估算只用于排序和提示。实际生成时，如果设备无法加载模型，运行程序会返回错误。下载文件仍需要足够的磁盘空间。
+
+**如何切换语言？** 在主窗口左侧选择“简体中文”或 English。程序会记住这个设置。历史对话保留原文。
+
+**升级会影响旧数据吗？** 模屿支持旧版 LocalAI 的数据目录和聊天备份。已有的聊天模型可从“已部署模型与会话”打开。
+
+<a id="english"></a>
+## English
+
+Browse AI models for your PC. Download a model today and deploy it when you want to use it. Deployed chat models can continue conversations offline.
+
+[Install](#en-install)　[Find models](#en-library)　[Deploy and chat](#en-chat)　[FAQ](#en-faq)　[简体中文](#chinese)
+
+![Model library showing the hardware summary, publisher filter and search results](docs/assets/library-en.png)
+
+<a id="en-install"></a>
+### Install and choose storage
+
+Open `ModIsle-Setup-0.3.0-x64.exe`. Enter an installation folder or click **Browse**, choose an empty folder and click **Install**. Launch ModIsle from the Start menu. This test release is unsigned. Sign in with repository access to download the private release.
+
+**Program files and models can live on different drives.** The installer selects the program directory. After launch, use **Choose folder** under **Model storage** for models, download tasks and chat history.
+
+<details><summary>View the installation window</summary>
+
+<img src="docs/assets/setup-en.png" width="560" alt="Setup with an editable installation folder and a Browse button">
+
+</details>
+
+<a id="en-library"></a>
+### Find and download a model
+
+In **Explore models**, search for a keyword such as `Qwen`. To find Qwen image models, choose **Image** and **Qwen (Alibaba)**. Leave either filter on All to search more broadly. Each row shows file size and estimated device fit.
+
+Click **Download files** to save and verify the files. **Deployment is a separate action.** Image, video and Safetensors downloads require a compatible runtime to generate content.
+
+<details><summary>View the Qwen image search</summary>
+
+![Image model results filtered to the Qwen publisher](docs/assets/image-en.png)
+
+</details>
+
+<a id="en-chat"></a>
+### Deploy and chat
+
+1. Open **My downloads** and select a downloaded GGUF chat model.
+2. Click **Deploy model** to import it into local Ollama. The action stays available when memory is low. The first deployment may need internet access to fetch Ollama.
+3. Choose **Start chat** and send a question to generate the first reply. Return through **Installed models and chats** to resume later.
+
+![My downloads with the Deploy model action available](docs/assets/downloads-en.png)
+
+<details><summary>View chat and history</summary>
+
+![A sample packing-list conversation and the history sidebar](docs/assets/chat-en.png)
+
+Search saved conversations by title or message. Use **Back up** to transfer chats to the same model version on another PC. Backups contain readable text and should be kept private.
+
+</details>
+
+<a id="en-faq"></a>
+### Common questions
+
+**What if my PC runs low on memory?** The estimate guides sorting. You can still deploy the model. If it cannot load when you send a message, the runtime reports the error. Downloads need enough free disk space.
+
+**How do I change the language?** Choose English or 简体中文 in the sidebar. ModIsle remembers your choice. Existing messages keep their original language.
+
+**What happens to older data?** ModIsle reads earlier LocalAI data folders and chat backups. Previously deployed models remain accessible under **Installed models and chats**.
+
+[开发指南 · Developer guide](docs/development.md)　·　[组件许可 · Distribution notes](docs/distribution.md)

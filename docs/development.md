@@ -26,7 +26,7 @@ The source checkout keeps its default data in `Downloads/`. Installed builds use
 
 ## Build a Windows installer
 
-Use the x64 .NET Framework compiler supplied with Windows. Make Windows x64 Python 3.12 available as `python3.12.exe` for the MSI packaging step. Building requires internet access to fetch license texts.
+Use the x64 .NET Framework compiler supplied with Windows. Make Windows x64 Python 3.12 available as `python3.12.exe` for the MSI packaging step. The GPL and LGPL texts included in the package are stored in licenses/.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pyinstaller==6.22.3 pyinstaller-hooks-contrib==2026.10
@@ -43,3 +43,5 @@ The build writes the user-facing installer and SHA-256 checksum to `dist/`. The 
 ```
 
 Run the second command after installation or upgrade. It verifies the installed file hashes. For an end-to-end deployment test, run the installed application with `--test-deploy` and then `--test-offline`. These tests use a separate data folder and real model inference. Check the logs in `%LOCALAPPDATA%\ModIsle-Acceptance`.
+
+The setup program accepts an absolute local path through its folder selector or the unattended option `--quiet --install-dir "D:\Applications\ModIsle"`. The Windows Installer registration records the selected location.
