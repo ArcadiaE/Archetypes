@@ -1,5 +1,5 @@
 {
-  "ModIsle · Chat": "模屿 · 本地对话",
+  "Archetypes · Chat": "洛维 · Archetypes — 本地对话",
   "New chat": "新对话",
   "History for this model and imported chats": "历史记录 · 当前模型及导入的会话",
   "Search titles and messages": "搜索标题、提问或回复",
@@ -41,7 +41,7 @@
   "Writing a reply…": "正在生成回复…",
   "You\n": "你\n",
   "Saved · Local inference · 4,096-token context": "已保存 · 本机推理 · 上下文 4096 词元",
-  "ModIsle · Model library": "模屿 · 模型下载",
+  "Archetypes · Model library": "洛维 · Archetypes — 模型库",
   "Processor": "处理器",
   "Checking…": "检测中…",
   "Available / total memory": "可用内存 / 总量",
@@ -189,7 +189,7 @@
   "Tongyi Qianwen": "通义千问",
   "Wan": "万相",
   "Tongyi Wanxiang": "通义万相",
-  "ModIsle": "模屿 ModIsle",
+  "Archetypes": "洛维",
   "Chat backups (*.modisle)": "聊天备份 (*.modisle)",
   "Chat backups (*.modisle *.localai)": "聊天备份 (*.modisle *.localai)",
   "This computer": "本机设备",
@@ -204,6 +204,5 @@
   "{0} saved versions": "已保存 {0} 个版本",
   "Download this GGUF version before deploying it.": "请先下载这个 GGUF 版本。",
   "Model files have changed. Download this version again.": "模型文件不完整或已更改，请重新下载。",
-  "You": "你",
-  "ModIsle desktop": "模屿"
+  "You": "你"
 }

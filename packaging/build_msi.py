@@ -6,7 +6,8 @@ import sys
 import uuid
 
 fixture = "--upgrade-fixture" in sys.argv
-version = "0.0.9" if fixture else "0.3.0"
+version = "0.0.9" if fixture else "0.3.1"
+product = "ModIsle" if fixture else "Archetypes"
 output = Path("build" if fixture else "dist")
 payload = Path("build/payload/ModIsle").resolve()
 namespace = uuid.UUID("273498e3-02ea-44c3-b794-62dd074db72b")
@@ -20,8 +21,8 @@ if not m.AMD64 or not (payload/"ModIsle.exe").is_file():
     raise RuntimeError("Expected a Windows x64 build")
 output.mkdir(exist_ok=True)
 upgrade = guid("upgrade")
-db = m.init_database(str(output/f"ModIsle-{version}-x64.msi"),schema,
-                     "ModIsle",guid(version),version,"ArcadiaE")
+db = m.init_database(str(output/f"{product}-{version}-x64.msi"),schema,
+                     product,guid(version),version,"ArcadiaE")
 info = db.GetSummaryInformation(1)
 info.SetProperty(m.PID_WORDCOUNT,10)
 info.Persist()
@@ -39,7 +40,7 @@ m.add_data(db,"Upgrade",[(upgrade,None,version,None,0,None,"OLDER"),
                          (upgrade,version,None,None,2,None,"NEWER")])
 m.add_data(db,"LaunchCondition",[("Installed OR NOT NEWER","A newer version is installed.")])
 cab = m.CAB("payload.cab")
-m.Feature(db,"Main","ModIsle",None,1).set_current()
+m.Feature(db,"Main",product,None,1).set_current()
 root = m.Directory(db,cab,None,str(payload),"TARGETDIR","SourceDir")
 local = m.Directory(db,cab,root,".","LocalAppDataFolder",".")
 programs = m.Directory(db,cab,local,".","Programs","Programs")
@@ -62,7 +63,7 @@ def collect(directory,path):
             directory.start_component(ident,flags=0,keyfile=child.name,uuid=guid("ModIsle/" + rel))
             directory.add_file(child.name)
             if rel == "ModIsle.exe":
-                m.add_data(db,"Shortcut",[("Start","ProgramMenuFolder","ModIsle",ident,
+                m.add_data(db,"Shortcut",[("Start","ProgramMenuFolder",product,ident,
                     "[INSTALLDIR]ModIsle.exe",None,None,None,None,None,1,"INSTALLDIR")])
 
 

@@ -79,7 +79,7 @@ class Chat(QDialog):
         self.owner = owner
         self.key = key
         self.name, self.digest = owner.records[key][:2]
-        self.setWindowTitle(tr('ModIsle · Chat'))
+        self.setWindowTitle(tr('Archetypes · Chat'))
         self.resize(1040,680)
         root = QHBoxLayout(self)
         panel = QFrame()
@@ -356,7 +356,8 @@ class Window(QWidget):
             default = localize.ROOT / "Downloads"
         default_language = "zh-CN" if localize.QLocale.system().name().startswith("zh") else "en"
         localize.set_language(self.settings.value("language", default_language))
-        self.setWindowTitle(tr("ModIsle · Model library"))
+        QApplication.instance().setApplicationDisplayName(tr("Archetypes"))
+        self.setWindowTitle(tr("Archetypes · Model library"))
         self.folder = Path(self.settings.value("folder", str(default)))
         self.events = queue.Queue()
         self.pending = {}
@@ -385,7 +386,7 @@ class Window(QWidget):
         mark = QLabel()
         mark.setPixmap(QIcon(str(localize.ROOT/"resources/app.ico")).pixmap(44,44))
         brand.addWidget(mark)
-        label(brand,("ModIsle" if localize.language == "en" else tr("ModIsle desktop")),"title")
+        label(brand,tr("Archetypes"),"title")
         brand.addStretch()
         label(left,tr("This computer"))
         self.language_box = QComboBox()

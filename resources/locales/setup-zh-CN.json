@@ -6,18 +6,18 @@
   "Cancel": "取消",
   "Installing…": "正在安装…",
   "Ready to use": "安装完成",
-  "Open ModIsle from the Start menu, or launch it now.": "现在可以打开 模屿，也可以稍后从开始菜单启动。",
-  "Open ModIsle": "打开 模屿",
+  "Open Archetypes from the Start menu, or launch it now.": "现在可以打开洛维，也可以稍后从开始菜单启动。",
+  "Open Archetypes": "打开洛维",
   "Close": "关闭",
   "Setup failed": "安装失败",
   "Windows Installer returned code ": "Windows 安装程序返回错误码 ",
   "Simplified Chinese": "简体中文",
   "Restart Windows to finish setup.": "请重启 Windows 完成安装。",
-  "ModIsle": "模屿 ModIsle",
+  "Archetypes": "洛维 · Archetypes",
   "Installation folder": "程序安装位置",
   "Browse…": "浏览…",
   "Enter an absolute path on a local drive.": "请输入本机磁盘的完整目录路径。",
   "Choose a folder below the drive root.": "请选择盘符下的文件夹。",
-  "Choose an empty folder or your existing ModIsle installation.": "请选择空文件夹或已有的模屿安装目录。",
-  "Windows kept the existing installation location. Uninstall ModIsle before changing the location of the same version.": "Windows 保留了原安装位置。如需移动同版本的程序，请卸载后重新安装。"
+  "Choose an empty folder or your existing Archetypes installation.": "请选择空文件夹或已有的洛维安装目录。",
+  "Windows kept the existing installation location. Uninstall Archetypes before changing the location of the same version.": "Windows 保留了原安装位置。如需移动同版本的程序，请卸载后重新安装。"
 }

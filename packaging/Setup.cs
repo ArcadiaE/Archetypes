@@ -10,12 +10,12 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("ModIsle Setup")]
-[assembly: AssemblyProduct("ModIsle")]
+[assembly: AssemblyTitle("Archetypes Setup")]
+[assembly: AssemblyProduct("Archetypes")]
 [assembly: AssemblyCompany("ArcadiaE")]
-[assembly: AssemblyDescription("ModIsle for Windows")]
-[assembly: AssemblyVersion("0.3.0.0")]
-[assembly: AssemblyFileVersion("0.3.0.0")]
+[assembly: AssemblyDescription("Archetypes for Windows")]
+[assembly: AssemblyVersion("0.3.1.0")]
+[assembly: AssemblyFileVersion("0.3.1.0")]
 
 internal sealed class Setup : Form
 {
@@ -38,7 +38,8 @@ internal sealed class Setup : Form
             if (products != null) foreach (string name in products.GetSubKeyNames())
                 using (var productKey = products.OpenSubKey(name))
                 {
-                    if (productKey == null || (string)productKey.GetValue("DisplayName") != "ModIsle") continue;
+                    var nameInWindows = productKey == null ? null : productKey.GetValue("DisplayName") as string;
+                    if (nameInWindows != "Archetypes" && nameInWindows != "ModIsle") continue;
                     var path = productKey.GetValue("InstallLocation") as string;
                     if (!String.IsNullOrEmpty(path) && File.Exists(Path.Combine(path,"ModIsle.exe"))) return path;
                 }
@@ -103,14 +104,14 @@ internal sealed class Setup : Form
     private string T(string text) { return language.SelectedIndex == 1 && chinese.ContainsKey(text) ? chinese[text] : text; }
     private void RefreshLabels()
     {
-        product.Text = T("ModIsle") + "   /   0.3.0";
-        Text = T("ModIsle") + " · " + T("Windows setup");
+        product.Text = T("Archetypes") + "   /   0.3.1";
+        Text = T("Archetypes") + " · " + T("Windows setup");
         folderLabel.Text = T("Installation folder");
         browse.Text = T("Browse…");
         heading.Text = T(complete ? "Ready to use" : "Your local AI workspace");
-        message.Text = T(complete ? "Open ModIsle from the Start menu, or launch it now." :
+        message.Text = T(complete ? "Open Archetypes from the Start menu, or launch it now." :
                                    "Install for your Windows account. Your models and chats stay in your data folder.");
-        primary.Text = T(complete ? "Open ModIsle" : "Install");
+        primary.Text = T(complete ? "Open Archetypes" : "Install");
         cancel.Text = T(complete ? "Close" : "Cancel");
     }
 
@@ -156,7 +157,7 @@ internal sealed class Setup : Form
         path = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar);
         if (path.Length < 4 || path.Contains("\"")) throw new ArgumentException("Choose a folder below the drive root.");
         if (Directory.Exists(path) && Directory.GetFileSystemEntries(path).Length > 0 && !File.Exists(Path.Combine(path,"ModIsle.exe")))
-            throw new ArgumentException("Choose an empty folder or your existing ModIsle installation.");
+            throw new ArgumentException("Choose an empty folder or your existing Archetypes installation.");
         return path;
     }
 
@@ -177,7 +178,7 @@ internal sealed class Setup : Form
             {
                 process.WaitForExit();
                 if ((process.ExitCode == 0 || process.ExitCode == 3010) && !File.Exists(Path.Combine(folder,"ModIsle.exe")))
-                    throw new IOException("Windows kept the existing installation location. Uninstall ModIsle before changing the location of the same version.");
+                    throw new IOException("Windows kept the existing installation location. Uninstall Archetypes before changing the location of the same version.");
                 return process.ExitCode;
             }
         }

@@ -1,4 +1,4 @@
-ModIsle 0.3.0 / Windows x64 / internal testing
+Archetypes 0.3.1 / Windows x64 / internal testing
 
 Python, psutil and the PyInstaller bootloader have accompanying license
 texts in Python.txt, psutil.txt and PyInstaller.txt.

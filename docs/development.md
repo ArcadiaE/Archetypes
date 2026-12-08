@@ -1,6 +1,6 @@
 # Development
 
-The Windows app uses PySide6. The installed Start menu shortcut opens the windowed `ModIsle.exe` directly. The graphical installer is a C# Windows Forms executable with an embedded per-user Windows Installer package. The user downloads one EXE. It extracts its payload to a temporary directory and calls Windows Installer for upgrade and uninstall registration.
+The Windows app uses PySide6. The **Archetypes** Start menu shortcut opens the windowed `ModIsle.exe` directly. The graphical installer is a C# Windows Forms executable with an embedded per-user Windows Installer package. The user downloads one EXE. It extracts its payload to a temporary directory and calls Windows Installer for upgrade and uninstall registration.
 
 | Directory | Contents |
 | --- | --- |
@@ -22,7 +22,7 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\pythonw.exe src/modisle/desktop.py
 ```
 
-The source checkout keeps its default data in `Downloads/`. Installed builds use `%LOCALAPPDATA%\ModIsle\Data`. On first launch, ModIsle imports the previous settings and uses the old data directory when present. Existing databases and earlier chat backups remain readable. The English strings live in the source. The Simplified Chinese catalog is in `resources/locales/`.
+The source checkout keeps its default data in `Downloads/`. Installed builds use `%LOCALAPPDATA%\ModIsle\Data`. On first launch, Archetypes imports the previous settings and uses the old data directory when present. Existing databases and earlier chat backups remain readable. The English strings live in the source. The Simplified Chinese catalog is in `resources/locales/`.
 
 ## Build a Windows installer
 
