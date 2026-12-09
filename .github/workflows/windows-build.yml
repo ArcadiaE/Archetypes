@@ -1,0 +1,123 @@
+name: Windows build
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    outputs:
+      version: ${{ steps.product.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python 3.12 for MSI
+        id: msi
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          architecture: x64
+          update-environment: false
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          architecture: x64
+
+      - name: Resolve version
+        id: product
+        shell: pwsh
+        run: |
+          $v = (Get-Content packaging/VERSION -Raw).Trim()
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne "v$v") {
+              throw "Tag does not match VERSION"
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install -r requirements.txt pyinstaller==6.22.3 pyinstaller-hooks-contrib==2026.10
+          if ($LASTEXITCODE) { throw "Dependency installation failed" }
+
+      - name: Compile application
+        shell: pwsh
+        run: |
+          .\.venv\Scripts\python.exe -m compileall -q src/archetypes packaging/build_msi.py
+          if ($LASTEXITCODE) { throw "Compilation failed" }
+
+      - name: Build installer
+        shell: pwsh
+        env:
+          MSI_PYTHON: ${{ steps.msi.outputs.python-path }}
+        run: .\packaging\build.ps1 -MsiPython $env:MSI_PYTHON
+
+      - name: Verify payload and installer
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.product.outputs.version }}
+        run: |
+          $file = "Archetypes-Setup-$env:VERSION-x64.exe"
+          $path = Join-Path dist $file
+          $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+          $expected = "$hash  $file"
+          if ((Get-Content dist/SHA256SUMS.txt -Raw).Trim() -ne $expected) {
+              throw "Installer checksum mismatch"
+          }
+          foreach ($exe in @($path, "build/payload/Archetypes/Archetypes.exe")) {
+              $actual = (Get-Item $exe).VersionInfo.FileVersion
+              if ($actual -ne "$($env:VERSION).0") {
+                  throw "File version mismatch in $exe"
+              }
+          }
+          .\tools\verify_install.ps1 -InstallDirectory "$PWD\build\payload\Archetypes"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Archetypes-Windows-x64-${{ steps.product.outputs.version }}
+          path: |
+            dist/Archetypes-Setup-${{ steps.product.outputs.version }}-x64.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: Archetypes-Windows-x64-${{ needs.build.outputs.version }}
+          path: release
+
+      - name: Create prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $version = $tag.TrimStart('v')
+          $notes = "packaging/release-notes/$tag.md"
+          if (-not (Test-Path -LiteralPath $notes)) {
+              throw "Missing release notes: $notes"
+          }
+          gh release create $tag "release/Archetypes-Setup-$version-x64.exe" release/SHA256SUMS.txt --prerelease --title "洛维 · Archetypes $version" --notes-file $notes
+          if ($LASTEXITCODE) { throw "Release creation failed" }

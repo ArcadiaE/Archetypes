@@ -9,10 +9,13 @@ import json
 import os
 from pathlib import Path
 import shutil
+import select
 import socket
 import sqlite3
+import stat
 import subprocess
 import tempfile
+import threading
 import time
 import uuid
 import zipfile
@@ -24,6 +27,49 @@ import catalog
 from localize import ROOT
 
 HERE = ROOT
+
+OLLAMA_TAG = "v0.40.21"
+OLLAMA_ASSET = "ollama-windows-amd64.zip"
+OLLAMA_SHA256 = "fa72024c5efea1161a595d09838e045f2a100feb8ab0c01f4d5b3c9d92c64130"
+OLLAMA_RELEASE = "https://api.github.com/repos/ollama/ollama/releases/tags/" + OLLAMA_TAG
+
+
+class ReplyCancelled(Exception):
+    pass
+
+
+class ReplyRequest:
+    def __init__(self):
+        self.cancelled = threading.Event()
+        self.lock = threading.Lock()
+        self.sock = None
+
+    def check(self):
+        if self.cancelled.is_set():
+            raise ReplyCancelled()
+
+    def attach(self, sock):
+        with self.lock:
+            self.check()
+            self.sock = sock
+
+    def detach(self):
+        with self.lock:
+            self.sock = None
+
+    def cancel(self):
+        with self.lock:
+            self.cancelled.set()
+            sock = self.sock
+        if sock is not None:
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            try:
+                sock.close()
+            except OSError:
+                pass
 
 
 def database_path(folder):
@@ -183,15 +229,18 @@ def downloaded(folder):
             and (folder / row[3]).is_dir()}
 
 
-def saved_variants(folder):
+def saved_variants(folder, mode=None):
     if not database_path(folder).is_file():
         return {}
     paths = downloaded(folder)
+    visible = set(paths)
+    if mode:
+        visible.update(key for key, record in installed(folder, mode).items() if record[1])
     with closing(database(folder)) as db:
         rows = db.execute("SELECT manifest FROM manifests").fetchall()
         bundles = db.execute("SELECT repo,revision,name,kind FROM bundles").fetchall()
     variants = [catalog.Variant(**json.loads(row[0])) for row in rows]
-    result = {v.key:v for v in variants if v.key in paths}
+    result = {v.key:v for v in variants if v.key in visible}
     for repo,revision,name,kind in bundles:
         key = repo,revision,name
         if key in paths and key not in result:
@@ -234,6 +283,23 @@ def api(port, route, body=None, timeout=600):
         return result
 
 
+def delete_ollama_model(port, name):
+    payload = json.dumps({"model": name}).encode()
+    with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=30)) as conn:
+        conn.request("DELETE", "/api/delete", payload, {"Content-Type": "application/json"})
+        response = conn.getresponse()
+        raw = response.read()
+    if response.status in (200, 204):
+        if raw.strip():
+            result = json.loads(raw)
+            if isinstance(result, dict) and result.get("error"):
+                raise RuntimeError(result["error"])
+        return
+    if response.status == 404:
+        return
+    raise RuntimeError(raw[:1000].decode(errors="replace") or response.reason)
+
+
 def existing():
     try:
         return api(11434, "version", timeout=2)["version"]
@@ -241,7 +307,7 @@ def existing():
         return None
 
 
-def executable(folder, report):
+def executable(folder, report, allow_download=True):
     runtime = folder / "OllamaRuntime"
     for path in (runtime / "ollama.exe", HERE.parent / "Programs/Ollama/ollama.exe",
                  Path(os.environ["LOCALAPPDATA"]) / "Programs/Ollama/ollama.exe"):
@@ -250,12 +316,16 @@ def executable(folder, report):
     system = shutil.which("ollama.exe")
     if system:
         return Path(system)
+    if not allow_download:
+        raise RuntimeError(tr("A local Ollama runtime is required."))
     report(tr('Finding the official Ollama runtime…'))
-    with catalog.remote("https://api.github.com/repos/ollama/ollama/releases/latest") as reply:
+    with catalog.remote(OLLAMA_RELEASE) as reply:
         release = json.load(reply)
-    asset = next((a for a in release["assets"] if a["name"] == "ollama-windows-amd64.zip"), None)
-    if not asset or not (asset.get("digest") or "").startswith("sha256:"):
-        raise RuntimeError(tr('Missing official runtime or checksum.'))
+    if release.get("tag_name") != OLLAMA_TAG or release.get("draft") or release.get("prerelease"):
+        raise RuntimeError(tr("Unexpected Ollama release."))
+    asset = next((a for a in release.get("assets", []) if a.get("name") == OLLAMA_ASSET), None)
+    if not asset or asset.get("digest") != "sha256:" + OLLAMA_SHA256:
+        raise RuntimeError(tr("The Ollama release checksum has changed."))
     with tempfile.TemporaryDirectory(dir=folder) as temp:
         archive = Path(temp) / "runtime.zip"
         digest = hashlib.sha256()
@@ -264,7 +334,7 @@ def executable(folder, report):
                 f.write(chunk)
                 digest.update(chunk)
                 report(tr('Downloading Ollama · {0:.0%}', f.tell() / asset['size']))
-        if archive.stat().st_size != asset["size"] or "sha256:"+digest.hexdigest() != asset["digest"]:
+        if archive.stat().st_size != asset["size"] or digest.hexdigest() != OLLAMA_SHA256:
             raise RuntimeError(tr('Ollama runtime verification failed.'))
         with zipfile.ZipFile(archive) as z:
             if sum(i.file_size for i in z.infolist()) > shutil.disk_usage(folder).free:
@@ -277,28 +347,129 @@ def executable(folder, report):
     return runtime / "ollama.exe"
 
 
+def clear_download_records(folder, key):
+    with closing(database(folder)) as db, db:
+        db.execute("DELETE FROM bundles WHERE repo=? AND revision=? AND name=?", key)
+        db.execute("DELETE FROM jobs WHERE job=?", (json.dumps(key),))
+        active = db.execute("""SELECT 1 FROM models
+            WHERE repo=? AND revision=? AND variant=? AND digest<>'' LIMIT 1""", key).fetchone()
+        if not active:
+            db.execute("DELETE FROM manifests WHERE repo=? AND revision=? AND name=?", key)
+
+
+def check_bundle_tree(target, model):
+    reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    root_info = target.lstat()
+    if (not stat.S_ISDIR(root_info.st_mode)
+            or getattr(root_info, "st_file_attributes", 0) & reparse):
+        raise ValueError(tr("Unsafe model folder."))
+    allowed_files = set()
+    for part in model.parts:
+        source = part["rfilename"]
+        relative = source if model.files_only else source.rsplit("/", 1)[-1]
+        pieces = relative.split("/")
+        if (any(not p or p in (".", "..") or p.startswith(".") or p.endswith((".", " "))
+                or os.path.isreserved(p) or "\\" in p or ":" in p for p in pieces)):
+            raise ValueError(tr("Unsafe model folder."))
+        allowed_files.add("/".join(pieces))
+        allowed_files.add("/".join(pieces) + ".part")
+    allowed_dirs = set()
+    for name in allowed_files:
+        parent = Path(name).parent
+        while parent != Path("."):
+            allowed_dirs.add(parent.as_posix())
+            parent = parent.parent
+
+    def walk(directory, prefix=""):
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                relative = prefix + entry.name
+                info = entry.stat(follow_symlinks=False)
+                if entry.is_symlink() or getattr(info, "st_file_attributes", 0) & reparse:
+                    raise ValueError(tr("Unsafe model folder."))
+                if entry.is_dir(follow_symlinks=False):
+                    if relative not in allowed_dirs:
+                        raise ValueError(tr("Unexpected files were found in the model folder."))
+                    walk(entry.path, relative + "/")
+                elif not entry.is_file(follow_symlinks=False) or relative not in allowed_files:
+                    raise ValueError(tr("Unexpected files were found in the model folder."))
+    walk(target)
+
+
 class Engine:
     def __init__(self):
         self.process = None
         self.folder = None
         self.port = None
+        self.version = None
+        self._children = {}
+
+    def track_children(self):
+        if not self.process or self.process.poll() is not None:
+            return
+        try:
+            children = psutil.Process(self.process.pid).children(recursive=True)
+            self._children.update((child.pid, child) for child in children)
+        except psutil.NoSuchProcess:
+            pass
 
     def close(self):
-        if self.process and self.process.poll() is None:
+        proc = self.process
+        children = dict(self._children)
+        if proc and proc.poll() is None:
             try:
-                children = psutil.Process(self.process.pid).children(recursive=True)
-                self.process.terminate()
-                for child in children:
-                    try:
-                        child.terminate()
-                    except psutil.NoSuchProcess:
-                        pass
-                self.process.wait(timeout=5)
+                current = psutil.Process(proc.pid).children(recursive=True)
+                children.update((child.pid, child) for child in current)
             except psutil.NoSuchProcess:
                 pass
-        self.process = None
+        errors = []
+        if proc and proc.poll() is None:
+            try:
+                proc.terminate()
+            except (ProcessLookupError, OSError) as exc:
+                if not isinstance(exc, ProcessLookupError):
+                    errors.append(str(exc))
+        for child in children.values():
+            try:
+                child.terminate()
+            except psutil.NoSuchProcess:
+                pass
+            except psutil.Error as exc:
+                errors.append(str(exc))
+        if proc:
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                try:
+                    proc.kill()
+                    proc.wait(timeout=3)
+                except ProcessLookupError:
+                    pass
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    errors.append(str(exc))
+        _, alive = psutil.wait_procs(list(children.values()), timeout=5)
+        for child in alive:
+            try:
+                child.kill()
+            except psutil.NoSuchProcess:
+                pass
+            except psutil.Error as exc:
+                errors.append(str(exc))
+        _, alive = psutil.wait_procs(alive, timeout=3)
+        self._children = {child.pid: child for child in alive}
+        if proc and proc.poll() is None:
+            errors.append(tr("Ollama is still running."))
+        else:
+            self.process = None
+        if alive:
+            errors.append(tr("Some Ollama child processes are still running."))
+        if errors:
+            raise RuntimeError("\n".join(errors))
+        self.folder = None
+        self.port = None
+        self.version = None
 
-    def connect(self, folder, mode, report):
+    def connect(self, folder, mode, report, allow_download=True):
         if mode == "external":
             self.close()
             if not existing():
@@ -306,7 +477,7 @@ class Engine:
             self.port = 11434
         elif not self.process or self.process.poll() is not None or self.folder != folder:
             self.close()
-            exe = executable(folder, report)
+            exe = executable(folder, report, allow_download)
             self.folder = folder
             with socket.socket() as sock:
                 sock.bind(("127.0.0.1",0))
@@ -330,11 +501,12 @@ class Engine:
                 self.close()
                 raise RuntimeError(tr('Service failed to start. See {0}', folder / 'Ollama.log'))
         self.version = api(self.port,"version",timeout=60)["version"]
+        self.track_children()
         report(tr('Connected to Ollama {0}', self.version))
 
-    def tags(self):
+    def tags(self, local_only=True):
         return {m["name"]:m["digest"] for m in api(self.port,"tags")["models"]
-                if not m.get("remote_host") and not m.get("remote_model")}
+                if not local_only or not m.get("remote_host") and not m.get("remote_model")}
 
     def push(self,path,digest):
         route = "/api/blobs/"+digest
@@ -365,6 +537,40 @@ class Engine:
                 db.execute("DELETE FROM jobs WHERE job=? AND mode=?",(job,mode))
             return directory
 
+    def remove_download(self, model, folder):
+        with model_lock(folder):
+            key = model.key
+            with closing(database(folder)) as db:
+                row = db.execute("SELECT directory FROM bundles WHERE repo=? AND revision=? AND name=?",
+                                 key).fetchone()
+            if not row:
+                return
+            expected = catalog.bundle_directory_name(key)
+            if row[0] != expected:
+                raise ValueError(tr("Unsafe model folder."))
+            target = folder / expected
+            try:
+                target.lstat()
+            except FileNotFoundError:
+                clear_download_records(folder, key)
+                return
+            root = folder.resolve(strict=True)
+            if target.resolve(strict=True).parent != root:
+                raise ValueError(tr("Unsafe model folder."))
+            check_bundle_tree(target, model)
+            staged = folder / (".removing-" + uuid.uuid4().hex)
+            target.rename(staged)
+            try:
+                shutil.rmtree(staged)
+            except Exception:
+                try:
+                    staged.rename(target)
+                except OSError as restore_error:
+                    raise RuntimeError(tr("Files could not be restored. Check {0} and {1}",
+                                          staged, target)) from restore_error
+                raise
+            clear_download_records(folder, key)
+
     def deploy(self, model, folder, mode, report):
         with model_lock(folder):
             directory = downloaded(folder).get(model.key)
@@ -380,10 +586,10 @@ class Engine:
         self.connect(folder,mode,report)
         tags = self.tags()
         record = installed(folder,mode).get(model.key)
-        if record and tags.get(record[0]) == record[1]:
+        if record and record[1] and tags.get(record[0]) == record[1]:
             name,digest = record[:2]
         else:
-            name = "modisle-" + directory.name + "-" + uuid.uuid4().hex[:8] + ":latest"
+            name = record[0] if record else "modisle-" + directory.name + "-" + uuid.uuid4().hex[:8] + ":latest"
             files = {}
             for part in model.parts:
                 filename = Path(part["rfilename"]).name
@@ -399,12 +605,58 @@ class Engine:
                        (*model.key,mode,name,digest,self.version))
         return directory
 
-    def reply(self,name,digest,messages):
+    def remove_deployment(self, folder, mode, key, report):
+        with model_lock(folder):
+            record = installed(folder, mode).get(key)
+            if not record or not record[1]:
+                return
+            name, digest = record[:2]
+            self.connect(folder, mode, report, allow_download=False)
+            tags = self.tags(local_only=False)
+            current = tags.get(name)
+            if current is not None and current != digest:
+                raise RuntimeError(tr("The installed model has changed."))
+            if current is not None:
+                delete_ollama_model(self.port, name)
+            if name in self.tags(local_only=False):
+                raise RuntimeError(tr("Ollama did not confirm deletion."))
+            with closing(database(folder)) as db, db:
+                db.execute("""UPDATE models SET digest='',version=?,checked=datetime('now','localtime')
+                    WHERE repo=? AND revision=? AND variant=? AND mode=? AND name=? AND digest=?""",
+                           (self.version, *key, mode, name, digest))
+
+    def reply(self, name, digest, messages, request=None):
+        request = request or ReplyRequest()
+        request.check()
+        self.track_children()
         if self.tags().get(name) != digest:
             raise RuntimeError(tr('The installed model changed. Set it up again in the library.'))
-        result = api(self.port,"chat",dict(model=name,messages=messages,stream=False,
-            options=dict(num_ctx=4096,num_predict=1024,temperature=0),keep_alive="2m"))
-        answer = result.get("message",{}).get("content","").strip()
-        if not answer or not result.get("done") or result.get("done_reason")=="length":
-            raise RuntimeError(tr('The model did not return a complete reply.'))
-        return answer
+        request.check()
+        body = dict(model=name, messages=messages, stream=False,
+                    options=dict(num_ctx=4096, num_predict=1024, temperature=0), keep_alive="2m")
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=600)
+        try:
+            conn.connect()
+            request.attach(conn.sock)
+            request.check()
+            conn.request("POST", "/api/chat", json.dumps(body), {"Content-Type": "application/json"})
+            while not select.select([conn.sock], [], [], .25)[0]:
+                request.check()
+            conn.sock.settimeout(30)
+            response = conn.getresponse()
+            raw = response.read()
+            request.check()
+            result = json.loads(raw)
+            if response.status >= 400 or result.get("error"):
+                raise RuntimeError(result.get("error", response.reason))
+            answer = result.get("message", {}).get("content", "").strip()
+            if not answer or not result.get("done") or result.get("done_reason") == "length":
+                raise RuntimeError(tr('The model did not return a complete reply.'))
+            request.check()
+            return answer
+        except (OSError, http.client.HTTPException, ValueError):
+            request.check()
+            raise
+        finally:
+            request.detach()
+            conn.close()

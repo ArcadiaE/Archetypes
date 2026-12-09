@@ -2,20 +2,31 @@
 
 ![洛维 Archetypes，极轨划过月面，群山倒映在静海中](docs/assets/archetypes.svg)
 
-用洛维，你可以在 Windows 电脑上下载、部署和运行 AI 模型。洛维会根据可用内存和显存推荐适合的版本。聊天模型部署完成后，即使断网也能继续对话。聊天记录保存在本机。
+用洛维，你可以在 Windows 电脑上下载、部署和运行 AI 模型。洛维根据可用内存、显存和磁盘空间估算适合的版本。兼容聊天模型部署后可以离线对话，聊天记录保存在本机。
 
-[下载洛维 v0.3.2（Windows x64）](https://github.com/ArcadiaE/Archetypes/releases/download/v0.3.2/Archetypes-Setup-0.3.2-x64.exe) · [遇到安全提示怎么办？](docs/windows-download.md#zh-cn) · [发布说明](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.2) · [English](#english)
+**当前版本：v0.4.0 预览版（Windows x64）。安装包尚未进行代码签名，Windows 或浏览器可能显示安全提示。**
 
-[安装与存储](#zh-install) · [找模型并下载](#zh-library) · [部署与聊天](#zh-chat) · [换电脑与备份](#zh-backup) · [常见问题](#zh-faq)
+[下载洛维 v0.4.0](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.0/Archetypes-Setup-0.4.0-x64.exe) · [安装安全提示](docs/windows-download.md#zh-cn) · [发布说明](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.4.0) · [SHA-256](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.0/SHA256SUMS.txt) · [全部版本](https://github.com/ArcadiaE/Archetypes/releases) · [English](#english)
+
+[安装](#zh-install) · [找模型](#zh-library) · [部署与聊天](#zh-chat) · [管理模型](#zh-manage) · [备份与隐私](#zh-backup) · [常见问题](#zh-faq)
 
 ## 洛维能做什么
 
 | 功能 | 使用方法 |
 | --- | --- |
-| 挑选模型 | 在“浏览模型”中搜索名称，也可以按类型和厂商筛选。洛维会把预计适合这台电脑的版本排在前面。 |
-| 本地聊天 | 兼容的 GGUF 聊天模型支持本地部署，部署完成后可以离线使用。 |
-| 查找历史对话 | 在左侧打开“已部署模型与会话”，选择模型后即可按标题或消息内容查找对话。 |
-| 下载图片和视频模型 | 在“图片”或“视频”分类下载模型文件，生成内容时用相应的图片或视频工具加载。 |
+| 挑选模型 | 搜索名称，或按类型和厂商筛选。预计适合本机的版本排在前面。 |
+| 本地聊天 | 部署兼容的 GGUF 聊天模型；生成回复时可以停止本次请求。 |
+| 管理模型 | 分别删除下载文件或已部署模型，聊天记录会保留。 |
+| 查找历史对话 | 在“已部署模型与会话”中按标题或消息内容搜索。 |
+| 下载图片和视频模型 | 下载文件供兼容的生成工具使用；洛维本身不生成图片或视频。 |
+
+### 联网与离线使用
+
+启动应用时，洛维会访问 Hugging Face 加载模型列表。搜索、查看在线文件信息和下载模型需要联网。本机缺少 Ollama 时，首次部署可能需要从 GitHub 下载运行时；新下载的运行时固定为经过发布信息核对的 Ollama v0.40.21，已有运行时不会被自动替换。
+
+模型和运行环境准备好后，可以通过本机 Ollama 离线聊天。使用已有 Ollama 服务时，请检查该服务的配置。
+
+每个模型适用其发布者提供的许可证。下载、使用或分发前，请查看对应模型仓库的许可说明。
 
 ![模型库界面，左侧显示本机配置，右侧可按类型和发布者筛选](docs/assets/library-zh-CN.png)
 
@@ -23,11 +34,32 @@
 
 ## 安装与存储
 
-1. 下载 `Archetypes-Setup-0.3.2-x64.exe`。
-2. 双击安装包。在“程序安装位置”选择一个空文件夹，点击“安装”。安装完成后，可以在 Windows 开始菜单中找到 Archetypes。
-3. 打开洛维，在左侧“模型存储位置”下点击“选择目录”。程序和模型可以分盘存放，例如将程序装在 C 盘，将模型和聊天记录保存在 D 盘。
+1. 下载 `Archetypes-Setup-0.4.0-x64.exe`。遇到浏览器或 SmartScreen 提示时，先查看[双语安装安全教程](docs/windows-download.md#zh-cn)。
+2. 双击安装包，在“程序安装位置”选择一个空文件夹并点击“安装”。完成后可从 Windows 开始菜单打开 Archetypes。
+3. 打开洛维，在左侧“模型存储位置”下点击“选择目录”。程序和模型可以分盘存放。
 
-首次安装时，默认数据目录为 `%LOCALAPPDATA%\Archetypes\Data`。切换目录后，洛维会显示所选目录中的模型和会话。
+默认数据目录为 `%LOCALAPPDATA%\Archetypes\Data`。切换目录后，洛维会显示所选目录中的模型和会话。
+
+<details>
+<summary>校验安装包的 SHA-256</summary>
+
+将安装包和 `SHA256SUMS.txt` 下载到同一目录，在该目录打开 PowerShell 并运行：
+
+```powershell
+$file = 'Archetypes-Setup-0.4.0-x64.exe'
+$actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+$pattern = '^([0-9a-fA-F]{64})  ' + [regex]::Escape($file) + '$'
+$rows = @(Get-Content -LiteralPath .\SHA256SUMS.txt |
+    Where-Object { $_ -match $pattern })
+if ($rows.Count -ne 1 -or $actual -ne $rows[0].Substring(0,64)) {
+    throw 'SHA-256 verification failed'
+}
+'SHA-256 OK'
+```
+
+校验失败时，请停止安装并重新下载。SHA-256 用于核对文件是否与发布页提供的副本一致；发布者身份需要通过代码签名验证。
+
+</details>
 
 <details>
 <summary>查看安装向导</summary>
@@ -40,11 +72,11 @@
 
 ## 找模型并下载
 
-在洛维的“浏览模型”中输入名称，即可搜索 Hugging Face 上的模型。想找千问的图片模型，可以将类型设为“图片”，厂商设为“千问（阿里巴巴）”。也可以保留默认的“全部类型”和“全部厂商”。点击“加载更多”可查看下一页。
+在“浏览模型”中输入名称即可搜索 Hugging Face，也可以组合类型和厂商筛选。点击“加载更多”查看下一页。搜索结果列出文件大小，左侧显示当前磁盘剩余空间。点击“下载模型文件”后，洛维会校验文件完整性。
 
-搜索结果会列出每个版本的文件大小。左侧“模型存储位置”下方显示当前磁盘的剩余空间。选好版本后，点击“下载模型文件”，洛维会在下载完成后校验文件。
+对于文件名能够明确区分为同一模型不同精度或检查点的根目录 Safetensors 权重，洛维会分别列出，避免一次下载全部版本。分片、多组件或依赖关系不明确的仓库仍作为完整文件包下载。
 
-在洛维主窗口顶部点击“我的下载”，即可查看下载记录。需要查看文件时，在左侧“已下载的模型文件”中选择对应版本，洛维就会打开它所在的文件夹。下载中断后，可在窗口底部的“未完成任务”中继续下载。
+在“我的下载”中查看已保存版本。在左侧“已下载的模型文件”中选择版本可打开所在文件夹；下载中断后，可在“未完成任务”中继续。
 
 <details>
 <summary>查看千问图片模型的筛选结果</summary>
@@ -55,26 +87,26 @@
 
 ### 怎么看设备提示
 
-洛维会根据本机的可用显存、内存和磁盘空间，优先显示预计适合本机的聊天模型。没有检测到 NVIDIA 显卡时，会用系统内存估算 CPU 运行所需的空间。
+设备提示根据模型文件大小和当前可用资源估算，不是加载成功的保证。上下文长度、运行时、模型结构和其他程序的资源占用都会影响实际需求。没有检测到 NVIDIA 显卡时，会使用系统内存估算 CPU 运行所需空间。
 
 | 提示 | 怎么选 |
 | --- | --- |
-| **推荐 GPU** | 所选 NVIDIA 显卡的可用显存预计够用，可以先试这个版本。 |
-| **CPU 可试** | 按目前的可用内存估算，可以尝试在 CPU 上运行。 |
-| **内存紧张** | 仍可下载和部署。模型在生成回复时可能因内存不足而无法加载。 |
-| **磁盘紧张** | 下载和部署都要占用磁盘空间。可以选容量更大的存储目录，或先清理当前磁盘。 |
+| **推荐 GPU** | 所选 NVIDIA 显卡的可用显存预计够用，可以先用短对话测试。 |
+| **CPU 可试** | 按目前可用内存估算，可以尝试在 CPU 上运行。 |
+| **内存紧张** | 仍可下载和部署，但模型可能在生成回复时无法加载。 |
+| **磁盘紧张** | 下载和部署都会占用空间，可更换存储目录或清理磁盘。 |
 
 <a id="zh-chat"></a>
 
-## 部署聊天模型
+## 部署与聊天
 
-以千问为例，搜索 `Qwen2.5-0.5B-Instruct-GGUF`，选择文件名含 `Q4_K_M` 的版本。这个版本的模型文件约 469 MiB，部署时还需要额外的磁盘空间。
+以千问为例，搜索 `Qwen2.5-0.5B-Instruct-GGUF`，选择文件名含 `Q4_K_M` 的版本。文件约 469 MiB，部署还需要额外磁盘空间。
 
-下载完成后，打开“我的下载”，选中这个版本并点击“部署模型”。首次部署可能需要联网下载 Ollama。洛维通过它在本机运行聊天模型。
+1. 下载完成后打开“我的下载”，选中版本并点击“部署模型”。
+2. 部署完成后点击“开始聊天”。下次可从左侧“已部署模型与会话”继续。
+3. 生成回复时，点击“停止生成”可停止本次请求。输入内容会保留，不完整回复不会写入聊天数据库。停止请求的实际完成时间取决于本地 Ollama 和模型后端。
 
-部署完成后，点击“开始聊天”即可打开对话窗口。下次打开洛维时，可以在左侧的“已部署模型与会话”中继续上次的对话。
-
-如果电脑上已经运行了 Ollama，可在左侧“Ollama 服务”中选择“已有服务 · 11434”。
+如果电脑上已经运行 Ollama，可在左侧“Ollama 服务”中选择“已有服务 · 11434”。
 
 ![我的下载页面，选中已下载的聊天模型后可以部署](docs/assets/downloads-zh-CN.png)
 
@@ -85,15 +117,26 @@
 
 </details>
 
+<a id="zh-manage"></a>
+
+## 管理模型与磁盘空间
+
+在“我的下载”中选中版本，打开“管理”：
+
+- **删除下载文件**：只删除此版本的本地下载文件。有效部署和聊天记录保留，以后可以重新下载。
+- **删除已部署模型**：从当前选择的 Ollama 服务删除部署。下载文件和聊天记录保留，重新部署后仍可找到原会话。共享模型数据可能仍占用磁盘空间。
+
+删除部署需要连接对应的 Ollama 服务，不会为了删除而自动下载运行时。使用已有服务时，其他应用也可能受到模型删除影响。洛维不会直接删除 Ollama 的共享 blob 或用户自己的 `.ollama` 目录。
+
 <a id="zh-backup"></a>
 
-## 查找、备份和迁移聊天
+## 备份、迁移与隐私
 
-在聊天侧栏输入会话标题或消息里的词，就能找回以前的对话。换电脑时，可以把聊天备份和模型分别带过去。
+聊天记录保存在所选数据目录中**未加密的** `ModIsle.sqlite3` 数据库中，旧数据目录可能使用 `LocalAI.sqlite3`。`.archetypes` 聊天备份也可以直接读取。请将数据目录和备份保存在私人位置，分享前检查是否包含敏感信息。
 
-1. 在原电脑打开该模型的聊天窗口，点击“备份聊天”，用一个新文件名保存 `.archetypes` 文件。备份里的消息可直接读取，适合保存在私人目录。
-2. 在新电脑安装应用，下载并部署同一仓库、同一修订和同一文件版本的模型。备份保存的是聊天记录。
-3. 在新电脑打开该模型的聊天窗口，点击“恢复聊天”，选中备份。恢复时会跳过已有的会话。
+1. 在原电脑打开模型的聊天窗口，点击“备份聊天”，用一个新文件名保存 `.archetypes` 文件。
+2. 在新电脑部署同一仓库、同一修订和同一文件版本的模型。
+3. 点击“恢复聊天”并选择备份；已有会话会跳过。
 
 <a id="zh-faq"></a>
 
@@ -101,42 +144,53 @@
 
 ### 为什么找不到以前下载的模型？
 
-在洛维左侧检查“模型存储位置”。如果更换过目录，点击“选择目录”切回下载时使用的文件夹。
+检查左侧“模型存储位置”。如果更换过目录，切回下载时使用的文件夹。只删除下载文件不会删除有效部署；可以在“我的下载”中重新下载。
 
 ### 磁盘或内存不足怎么办？
 
-磁盘空间不足时，可以在洛维中更换模型存储位置。内存紧张时仍可下载和部署。若发送消息时模型加载失败，可关闭占用内存的程序或选择更小的版本。
+可在“管理”中分别清理下载文件或部署。内存紧张时，关闭占用内存的程序或选择更小的版本。
 
 ### 为什么有的条目无法下载？
 
-有些仓库要先获得发布者的授权。有些文件缺少完整性校验所需的信息。选中版本后可以查看该条目的提示。
+有些仓库需要发布者授权，有些文件缺少完整性校验信息。选中版本后可以查看原因。
 
-### 如何切换语言？
+### 如何切换语言或使用旧版数据？
 
-在主窗口左侧选择“简体中文”或“English”。应用会记住语言设置，也会保留历史消息的原文。
+在主窗口左侧选择“简体中文”或“English”。洛维可以读取旧版 LocalAI 的数据目录和聊天备份。
 
-### 怎样使用旧版数据？
+### 遇到问题如何反馈？
 
-洛维可以读取旧版 LocalAI 的数据目录和聊天备份。在洛维左侧的“已部署模型与会话”中可以找到原来的聊天模型。
+请在 [GitHub Issues](https://github.com/ArcadiaE/Archetypes/issues) 提供应用版本、Windows 版本、模型名称、复现步骤和错误提示。使用 App 独立服务时，可在模型存储目录查看 `Ollama.log`。请只附相关日志片段，并先移除用户名、私人路径和敏感内容。
 
 ## English
 
 <img align="right" width="88" height="88" src="docs/assets/luowei-mark.svg" alt="Archetypes">
 
-Archetypes lets you run AI on your Windows PC. It suggests chat models based on your available memory and disk space. Once you deploy a model, you can chat offline and pick up saved conversations on the same computer.
+Archetypes lets you run AI on a Windows PC. It estimates suitable models from available RAM, graphics memory and disk space. Compatible chat models work offline after deployment, and conversations stay on your computer.
 
-[Download Archetypes v0.3.2 for Windows x64](https://github.com/ArcadiaE/Archetypes/releases/download/v0.3.2/Archetypes-Setup-0.3.2-x64.exe) · [Help with security warnings](docs/windows-download.md#english) · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.2) · [简体中文](#chinese)
+**Current release: v0.4.0 preview for Windows x64. The installer is unsigned, so Windows or your browser may display a security warning.**
 
-[Install and choose storage](#en-install) · [Find and download models](#en-library) · [Deploy and chat](#en-chat) · [Back up and transfer chats](#en-backup) · [FAQ](#en-faq)
+[Download Archetypes v0.4.0](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.0/Archetypes-Setup-0.4.0-x64.exe) · [Security warnings](docs/windows-download.md#english) · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.4.0) · [SHA-256](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.0/SHA256SUMS.txt) · [All releases](https://github.com/ArcadiaE/Archetypes/releases) · [简体中文](#chinese)
+
+[Install](#en-install) · [Find models](#en-library) · [Deploy and chat](#en-chat) · [Manage models](#en-manage) · [Backups and privacy](#en-backup) · [FAQ](#en-faq)
 
 ### What you can do
 
 | Task | Where to start |
 | --- | --- |
-| Choose a model | Search by name in Explore models or filter by type and publisher. Versions likely to fit your PC appear first. |
-| Chat locally | Download a compatible GGUF chat model. In My downloads, select that version and click Deploy model. |
-| Resume a conversation | Open Installed models and chats in the sidebar. Select a model and search its history by title or message. |
-| Download image and video models | Choose Image or Video to download files for use in a compatible generation tool. |
+| Choose a model | Search by name or filter by type and publisher. Versions likely to fit your PC appear first. |
+| Chat locally | Deploy a compatible GGUF model and stop an in-progress request when needed. |
+| Manage models | Delete downloaded files and deployed models separately without deleting chat history. |
+| Resume a conversation | Search Installed models and chats by title or message text. |
+| Download image and video models | Save files for a compatible generation tool. Archetypes does not generate images or videos itself. |
+
+#### Online and offline use
+
+Archetypes contacts Hugging Face at startup to load the model library. Searching, retrieving file details and downloading models require internet access. If no local Ollama runtime is available, the first deployment may download one from GitHub. New downloads use Ollama v0.40.21 with a pinned checksum; existing runtimes are not replaced automatically.
+
+Once the model and runtime are ready, you can chat offline through local Ollama. Check the configuration of an existing Ollama service before using it.
+
+Each model has its own license. Review the publisher's terms before downloading, using or redistributing it.
 
 ![Model library showing hardware details, type and publisher filters, and search results](docs/assets/library-en.png)
 
@@ -144,11 +198,32 @@ Archetypes lets you run AI on your Windows PC. It suggests chat models based on 
 
 ### Install and choose storage
 
-1. Download `Archetypes-Setup-0.3.2-x64.exe`.
-2. Enter an installation path or click **Browse** to choose an empty folder, then click **Install**. Open the app from the installer or from the Start menu.
-3. To keep models on a larger drive, click **Choose folder** under **Model storage**. For example, you can install the app on C and keep models, download tasks, and chat history on D.
+1. Download `Archetypes-Setup-0.4.0-x64.exe`. If your browser or SmartScreen displays a warning, read the [illustrated security guide](docs/windows-download.md#english).
+2. Choose an empty installation folder and click **Install**. Open Archetypes from the installer or Start menu.
+3. Click **Choose folder** under **Model storage** to keep models and chats on another drive.
 
-The default data folder is `%LOCALAPPDATA%\Archetypes\Data`. Switching storage folders opens the library and chats at the selected location. Select the previous folder to return to that library.
+The default data folder is `%LOCALAPPDATA%\Archetypes\Data`. Switching folders opens the library and chats at that location.
+
+<details>
+<summary>Verify the installer checksum</summary>
+
+Save the installer and `SHA256SUMS.txt` in the same folder. Open PowerShell there and run:
+
+```powershell
+$file = 'Archetypes-Setup-0.4.0-x64.exe'
+$actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+$pattern = '^([0-9a-fA-F]{64})  ' + [regex]::Escape($file) + '$'
+$rows = @(Get-Content -LiteralPath .\SHA256SUMS.txt |
+    Where-Object { $_ -match $pattern })
+if ($rows.Count -ne 1 -or $actual -ne $rows[0].Substring(0,64)) {
+    throw 'SHA-256 verification failed'
+}
+'SHA-256 OK'
+```
+
+If verification fails, stop and download the files again. The checksum confirms that the file matches the published copy; publisher identity requires a code signature.
+
+</details>
 
 <details>
 <summary>View the installer</summary>
@@ -161,11 +236,11 @@ The default data folder is `%LOCALAPPDATA%\Archetypes\Data`. Switching storage f
 
 ### Find and download models
 
-In **Explore models**, search Hugging Face by model name. To find Qwen image models, choose **Image** and **Qwen (Alibaba)**. Both filters are optional. Click **Load more** to see the next page.
+Search Hugging Face by name in **Explore models**, or combine type and publisher filters. Select a version and click **Download files** to verify and save it.
 
-Compare file sizes in the results with the free space shown under **Model storage** in the sidebar. Select a version and click **Download files**. Archetypes verifies the files when the download finishes.
+Root-level Safetensors checkpoints with clearly distinguishable precision or checkpoint names are listed separately. Sharded, multi-component or ambiguous repositories remain complete packages so required files are not separated.
 
-Open **My downloads** at the top of the app to review saved models. To open a folder, select **Downloaded model files** in the Archetypes sidebar and choose the version. To resume an interrupted download, open **Unfinished downloads** at the bottom of the window.
+Open **My downloads** to review saved versions. Use **Downloaded model files** to open a folder, or **Unfinished downloads** to resume an interrupted task.
 
 <details>
 <summary>View the Qwen image search</summary>
@@ -176,26 +251,26 @@ Open **My downloads** at the top of the app to review saved models. To open a fo
 
 #### Read the hardware estimates
 
-Archetypes puts chat models that are likely to fit your PC first, based on available graphics memory, system memory, and disk space. If it detects no NVIDIA GPU, it uses system memory to estimate whether a model can run on the CPU.
+Estimates use file size and currently available resources; they do not guarantee that a model will load. Context length, runtime, architecture and other applications can change memory requirements. Without a detected NVIDIA GPU, Archetypes estimates CPU use from system memory.
 
 | Estimate | How to use it |
 | --- | --- |
-| **GPU recommended** | The selected NVIDIA GPU is estimated to have enough free memory to try this version. |
-| **Try on CPU** | The estimate suggests there is enough available system memory to try running on the CPU. |
-| **Low memory** | You can still download and deploy this version. It may fail to load when you send a message. |
-| **Low disk space** | Both the download and deployment use disk space. Select a storage folder on a larger drive or free space on the current one. |
+| **GPU recommended** | Free memory on the selected NVIDIA GPU appears sufficient for a short test conversation. |
+| **Try on CPU** | Available system memory appears sufficient to try CPU inference. |
+| **Low memory** | Download and deployment remain available, but the model may fail to load during a reply. |
+| **Low disk space** | Choose another storage folder or free space before downloading and deploying. |
 
 <a id="en-chat"></a>
 
-### Deploy and chat in Archetypes
+### Deploy and chat
 
-For a first chat, search for `Qwen2.5-0.5B-Instruct-GGUF` and download the `Q4_K_M` variant. The file is about 469 MiB. Deployment uses additional disk space.
+For a first chat, search for `Qwen2.5-0.5B-Instruct-GGUF` and download the `Q4_K_M` variant. The file is about 469 MiB, and deployment needs additional disk space.
 
-Select the downloaded version in **My downloads** and click **Deploy model**. The first deployment may need an internet connection to download Ollama, the software that runs the model locally.
+1. In **My downloads**, select the version and click **Deploy model**.
+2. Click **Start chat**. Return later through **Installed models and chats**.
+3. While a reply is being generated, click **Stop generating** to stop the request. Your input is kept, and incomplete replies are not saved. Actual cancellation timing depends on local Ollama and the model backend.
 
-Once deployment finishes, click **Start chat** to open the conversation. To return later, open **Installed models and chats** in the sidebar.
-
-If you already run Ollama on this PC, select **Existing service · 11434** under **Ollama service**.
+To use an existing Ollama installation, select **Existing service · 11434** under **Ollama service**.
 
 ![The My downloads page with the Deploy model button](docs/assets/downloads-en.png)
 
@@ -206,15 +281,26 @@ If you already run Ollama on this PC, select **Existing service · 11434** under
 
 </details>
 
+<a id="en-manage"></a>
+
+### Manage models and disk space
+
+Select a version in **My downloads** and open **Manage**:
+
+- **Delete downloaded files** removes only that version's downloaded files. A valid deployment and all chats remain available, and you can download the files again.
+- **Delete deployed model** removes the deployment from the selected Ollama service. Downloads and chats are kept, and redeploying reuses the existing conversation association. Shared model data may still occupy disk space.
+
+Deleting a deployment requires its Ollama service and never downloads a runtime automatically. On an existing service, other applications may be affected. Archetypes does not directly delete shared Ollama blobs or your own `.ollama` directory.
+
 <a id="en-backup"></a>
 
-### Find, back up, and transfer chats
+### Backups, migration and privacy
 
-Search the chat sidebar by title or message text. To move to another computer, transfer your chat backup and deploy the model there.
+Chats are stored in an **unencrypted** `ModIsle.sqlite3` database in the selected data folder; older folders may use `LocalAI.sqlite3`. `.archetypes` backups are also readable. Keep these files private and review their contents before sharing.
 
-1. On the original PC, open the model’s chat window. Click **Back up** and save the `.archetypes` file under a new name. The messages in the file are readable, so save it in a private location.
-2. On the new PC, install the app and deploy the same model from the same repository, revision, and file variant. The backup holds your conversations.
-3. In that model’s chat window, click **Restore** and select the file. Archetypes skips conversations you already have.
+1. On the original PC, open the model's chat window and click **Back up**. Save a new `.archetypes` file.
+2. On the new PC, deploy the same repository, revision and file variant.
+3. Click **Restore** and select the backup. Existing conversations are skipped.
 
 <a id="en-faq"></a>
 
@@ -222,22 +308,22 @@ Search the chat sidebar by title or message text. To move to another computer, t
 
 #### Why are my earlier downloads missing?
 
-Check **Model storage** in the Archetypes sidebar. If you switched folders, select **Choose folder** and return to the one you used for the download.
+Check **Model storage** and return to the folder used for the download. Deleting downloaded files does not remove a valid deployment, and the version can be downloaded again from **My downloads**.
 
-#### What if the model is too large for my PC?
+#### What if my PC is low on disk space or memory?
 
-Select a different drive with **Choose folder** or download a smaller variant. If a deployed model fails to load when you send a message, try a smaller variant or free some memory.
+Use **Manage** to remove downloads or deployments separately. For low memory, close other applications or choose a smaller model.
 
 #### Why is a download unavailable?
 
-Some repositories require publisher approval, or lack the file information needed to verify the download. Select the version to see the reason.
+Some repositories require publisher approval, and some files lack the metadata needed for integrity verification. Select the version to see the reason.
 
-#### How do I switch languages?
+#### How do I change languages or use older data?
 
-Choose **English** or **简体中文** in the sidebar. The app remembers the choice and preserves the original language of saved messages.
+Choose **English** or **简体中文** in the sidebar. Archetypes reads older LocalAI data folders and chat backups.
 
-#### Can I use data from the earlier app?
+#### How do I report a problem?
 
-Archetypes reads older LocalAI data folders and chat backups. Open **Installed models and chats** to access models already deployed.
+Open a [GitHub issue](https://github.com/ArcadiaE/Archetypes/issues) with your app version, Windows version, model name, reproduction steps and error message. For the app-managed service, check `Ollama.log` in the model storage folder. Share only relevant excerpts after removing usernames, private paths and sensitive information.
 
 [开发指南 · Developer guide](docs/development.md) · [组件许可 · Distribution notes](docs/distribution.md)

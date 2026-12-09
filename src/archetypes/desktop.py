@@ -15,7 +15,7 @@ from PySide6.QtCore import Qt, QSettings, QTimer
 from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QTextEdit,
-    QInputDialog, QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton, QTreeWidget,
+    QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox, QProgressBar, QPushButton, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget, QTabBar,
 )
 import catalog
@@ -53,6 +53,9 @@ QProgressBar::chunk {background:#59b297;border-radius:4px;}
 QToolTip {background:#153d41;color:white;border:0;padding:4px;}
 """
 
+
+
+MODEL_TASKS = {"download", "deploy", "reply", "remove_files", "remove_deployment"}
 
 
 def label(layout, text="", kind="sub"):
@@ -127,6 +130,11 @@ class Chat(QDialog):
         self.input.returnPressed.connect(self.submit)
         bar.addWidget(self.input,1)
         self.send = button(bar,tr('Send'),self.submit,True)
+        self.stop_button = button(bar,tr('Stop generating'),self.stop_generation)
+        self.stop_button.hide()
+        self.request = None
+        self.pending_turn = None
+        self.close_after_reply = False
         self.controls = (self.send,self.input,panel,self.rename,self.delete)
         for action in self.findChildren(QPushButton):
             action.setAutoDefault(False)
@@ -291,21 +299,44 @@ class Chat(QDialog):
         prompt = self.input.text().strip()
         if not prompt or "reply" in self.owner.pending:
             return
+        request = self.request = engine.ReplyRequest()
+        self.pending_turn = (self.owner.folder,self.session,self.name,prompt)
         for widget in self.controls:
             widget.setEnabled(False)
+        self.stop_button.show()
+        self.stop_button.setEnabled(True)
         self.info.setText(tr('Writing a reply…'))
         self.append_message(tr('You'),prompt,True)
         messages = [*self.messages,dict(role="user",content=prompt)]
         def generate():
+            request.check()
             self.owner.engine.connect(self.owner.folder,self.owner.mode,self.owner.report)
-            answer = self.owner.engine.reply(self.name,self.digest,messages)
-            with closing(engine.database(self.owner.folder)) as db, db:
-                db.execute("INSERT INTO turns(model,session,question,answer) VALUES (?,?,?,?)",
-                           (self.name,self.session,prompt,answer))
-            return answer
+            request.check()
+            return self.owner.engine.reply(self.name,self.digest,messages,request)
         self.owner.work("reply",generate)
 
+    def stop_generation(self):
+        if self.request is None:
+            return
+        self.stop_button.setEnabled(False)
+        self.info.setText(tr("Stopping generation…"))
+        self.request.cancel()
+
     def finish(self,answer,error):
+        cancelled = bool(self.request and self.request.cancelled.is_set())
+        if cancelled:
+            error = tr("Generation stopped. Your message was kept.")
+        elif not error and self.pending_turn:
+            folder,session,model,prompt = self.pending_turn
+            try:
+                with closing(engine.database(folder)) as db, db:
+                    db.execute("INSERT INTO turns(model,session,question,answer) VALUES (?,?,?,?)",
+                               (model,session,prompt,answer))
+            except (OSError,engine.sqlite3.Error) as exc:
+                error = str(exc)
+        self.stop_button.hide()
+        self.request = None
+        self.pending_turn = None
         for widget in self.controls:
             widget.setEnabled(True)
         if not error:
@@ -318,9 +349,15 @@ class Chat(QDialog):
             self.delete.setEnabled(self.session != self.blank)
             self.restore()
         self.info.setText(error or tr('Saved · Local inference · 4,096-token context'))
+        if self.close_after_reply:
+            self.close_after_reply = False
+            self.reject()
 
     def reject(self):
-        if "reply" not in self.owner.pending:
+        if "reply" in self.owner.pending:
+            self.close_after_reply = True
+            self.stop_generation()
+        else:
             super().reject()
 
 
@@ -501,6 +538,14 @@ class Window(QWidget):
         actions = QHBoxLayout()
         panel.addLayout(actions)
         self.files = button(actions,tr('Files and requirements'),self.show_files)
+        self.manage = QPushButton(tr("Manage"))
+        self.manage_menu = QMenu(self.manage)
+        self.remove_files_action = self.manage_menu.addAction(
+            tr("Delete downloaded files"),lambda:self.remove_selected("remove_files"))
+        self.remove_deploy_action = self.manage_menu.addAction(
+            tr("Delete deployed model"),lambda:self.remove_selected("remove_deployment"))
+        self.manage.setMenu(self.manage_menu)
+        actions.addWidget(self.manage)
         actions.addStretch()
         self.chat_button = button(actions,tr('Start chat'),lambda:self.open_chat(self.selected.key),True)
         self.get = button(actions,tr('Download files'),self.start_download,True)
@@ -528,11 +573,16 @@ class Window(QWidget):
         code = self.language_box.currentData()
         if code == localize.language:
             return
-        if any(task in self.pending for task in ("download", "deploy", "reply")):
+        if self.model_busy():
             self.language_box.blockSignals(True)
             self.language_box.setCurrentIndex(int(localize.language == "zh-CN"))
             self.language_box.blockSignals(False)
             QMessageBox.information(self,tr("Language change"),tr("Change the language after the current task finishes."))
+            return
+        if not self.close_engine():
+            self.language_box.blockSignals(True)
+            self.language_box.setCurrentIndex(int(localize.language == "zh-CN"))
+            self.language_box.blockSignals(False)
             return
         self.settings.setValue("language",code)
         self.settings.sync()
@@ -549,8 +599,19 @@ class Window(QWidget):
             try:
                 self.events.put((kind,token,func(*args),None))
             except Exception as exc:
-                self.events.put((kind,token,None,str(exc)))
+                self.events.put((kind,token,None,str(exc) or exc.__class__.__name__))
         threading.Thread(target=run,daemon=True).start()
+
+    def model_busy(self):
+        return bool(MODEL_TASKS.intersection(self.pending))
+
+    def close_engine(self):
+        try:
+            self.engine.close()
+            return True
+        except RuntimeError as exc:
+            QMessageBox.warning(self,tr("Ollama service"),str(exc))
+            return False
 
     def poll(self):
         while not self.events.empty():
@@ -588,20 +649,28 @@ class Window(QWidget):
                     self.show_device(*result)
             elif kind == "probe":
                 proc = self.engine.process
-                self.service_info.setText(tr('Local service running') if proc and proc.poll() is None else
+                running = proc and proc.poll() is None
+                version = self.engine.version
+                self.service_info.setText(
+                    tr('Ollama {0} is running',version) if running and version else
+                    tr('Local service running') if running else
                     tr('Found existing service {0}', result) if result else tr('No existing service found'))
             elif kind == "reply":
                 self.chat.finish(result,error)
                 self.work("probe",engine.existing)
-            elif kind in ("download","deploy"):
+            elif kind in ("download","deploy","remove_files","remove_deployment"):
                 self.progress.hide()
                 self.cancel.hide()
                 self.change.setEnabled(True)
                 self.service.setEnabled(True)
-                self.saved = result
-                self.open.setVisible(bool(result))
-                prefix = tr('Files downloaded · ') if kind == 'download' else tr('Deployed · ')
-                self.status.setText(error or prefix+localize.display_version(self.deploying.name))
+                self.saved = result if kind in ("download","deploy") else None
+                self.open.setVisible(bool(self.saved))
+                prefix = (tr('Files downloaded · ') if kind == 'download' else
+                          tr('Deployed · ') if kind == 'deploy' else "")
+                message = (tr("Downloaded files deleted.") if kind == "remove_files" else
+                           tr("Deployed model removed.") if kind == "remove_deployment" else
+                           prefix+localize.display_version(self.deploying.name))
+                self.status.setText(error or message)
                 if not error:
                     self.selected = self.deploying
                 self.detect()
@@ -610,7 +679,11 @@ class Window(QWidget):
         self.events.put(("stage",None,text,None))
 
     def switch_service(self):
-        self.engine.close()
+        if self.model_busy() or not self.close_engine():
+            self.service.blockSignals(True)
+            self.service.setCurrentIndex(int(self.mode == "external"))
+            self.service.blockSignals(False)
+            return
         self.mode = self.service.currentData()
         self.settings.setValue("mode",self.mode)
         self.status.clear()
@@ -625,25 +698,31 @@ class Window(QWidget):
 
     def open_local(self):
         from PySide6.QtWidgets import QInputDialog
-        choices = {f"{k[0]} · {localize.display_version(k[2])} · {k[1][:10]}":k for k,v in self.records.items() if v[3]}
+        choices = {f"{k[0]} · {localize.display_version(k[2])} · {k[1][:10]}":k
+                   for k,v in self.records.items() if v[1]}
         if choices:
             item,ok = QInputDialog.getItem(self,tr('Local chat'),tr('Select an installed model'),list(choices),0,False)
             if ok:
                 self.open_chat(choices[item])
 
     def open_chat(self,key):
+        if self.model_busy():
+            return
         self.chat = Chat(self,key)
         self.chat.exec()
         self.chat.deleteLater()
         self.detect()
 
     def choose_folder(self):
+        if self.model_busy():
+            return
         path = QFileDialog.getExistingDirectory(self,tr('Select model storage folder'),str(self.folder))
         if path:
             if getattr(sys,"frozen",False) and Path(path).resolve().is_relative_to(Path(sys.executable).resolve().parent):
                 QMessageBox.warning(self,tr('Choose another folder'),tr('Choose a data folder outside the application directory.'))
                 return
-            self.engine.close()
+            if not self.close_engine():
+                return
             self.status.clear()
             self.open.hide()
             self.folder = Path(path)
@@ -655,14 +734,14 @@ class Window(QWidget):
         try:
             self.records = engine.installed(self.folder,self.mode)
             self.bundles = engine.downloaded(self.folder)
-            self.shelf = engine.saved_variants(self.folder)
+            self.shelf = engine.saved_variants(self.folder,self.mode)
             self.jobs = engine.unfinished(self.folder,self.mode)
         except (OSError,engine.sqlite3.Error) as exc:
             self.records = {}
             self.bundles = {}
             self.shelf = {}
             self.status.setText(tr('Could not read installed models · ')+str(exc))
-        self.local.setEnabled(any(r[3] for r in self.records.values()) and "download" not in self.pending)
+        self.local.setEnabled(any(r[1] for r in self.records.values()) and not self.model_busy())
         self.bundle_button.setEnabled(bool(self.bundles))
         self.resume.setVisible(bool(self.jobs) and "download" not in self.pending)
         self.resume.setText(tr('Unfinished downloads ({0})', len(self.jobs)))
@@ -728,7 +807,8 @@ class Window(QWidget):
         for (rank,name,reason),model in ranked:
             size = catalog.file_size(model.size) if model.size and model.size>0 else tr('Unknown')
             state = tr('Deployed') if self.passed(model) else tr('Downloaded') if model.key in self.bundles else name
-            item = QTreeWidgetItem(self.list,[model.repo,tr(discovery.LABELS[model.kind]),localize.display_version(model.quant),size,state])
+            version = localize.display_version(model.name if model.files_only else model.quant)
+            item = QTreeWidgetItem(self.list,[model.repo,tr(discovery.LABELS[model.kind]),version,size,state])
             item.setData(0,Qt.UserRole,model)
             item.setToolTip(0,model.repo)
             item.setToolTip(2,localize.display_version(model.name))
@@ -760,8 +840,12 @@ class Window(QWidget):
         self.files.setEnabled(bool(model))
         self.get.setEnabled(False)
         passed = bool(model and self.passed(model))
-        busy = "download" in self.pending or "deploy" in self.pending
+        busy = self.model_busy()
         saved = bool(model and model.key in self.bundles)
+        self.manage.setVisible(bool(model and (saved or passed)))
+        self.manage.setEnabled(not busy)
+        self.remove_files_action.setEnabled(saved and not busy)
+        self.remove_deploy_action.setEnabled(passed and not busy)
         self.chat_button.setVisible(passed)
         self.chat_button.setEnabled(not busy)
         self.setup.setVisible(bool(model and not model.files_only))
@@ -806,8 +890,47 @@ class Window(QWidget):
         if self.selected and self.setup.isEnabled():
             self.begin_task(self.selected,"deploy")
 
+    def remove_selected(self,kind):
+        model = self.selected
+        if not model or self.model_busy():
+            return
+        files = kind == "remove_files"
+        title = tr("Delete downloaded files") if files else tr("Delete deployed model")
+        detail = (tr("The deployed model and chat history will be kept.") if files else
+                  tr("Downloaded files and chat history will be kept."))
+        extra = tr("You can download this version again.") if files else tr("Shared model data may still use disk space.")
+        if not files and self.mode == "external":
+            extra += "\n" + tr("Other applications using this service may be affected.")
+        question = (tr("Delete downloaded files for {0}?",model.repo) if files else
+                    tr("Remove {0} from the selected Ollama service?",model.repo))
+        box = QMessageBox(self)
+        box.setWindowTitle(title)
+        box.setTextFormat(Qt.PlainText)
+        box.setText(question+"\n"+localize.display_version(model.name)+"\n\n"+detail+"\n"+extra)
+        remove = box.addButton(tr('Delete'),QMessageBox.DestructiveRole)
+        cancel = box.addButton(tr('Cancel'),QMessageBox.RejectRole)
+        box.setDefaultButton(cancel)
+        box.setEscapeButton(cancel)
+        box.exec()
+        if box.clickedButton() != remove:
+            return
+        self.deploying = model
+        self.local.setEnabled(False)
+        self.service.setEnabled(False)
+        self.chat_button.setEnabled(False)
+        self.change.setEnabled(False)
+        self.get.setEnabled(False)
+        self.open.hide()
+        self.setup.setEnabled(False)
+        self.manage.setEnabled(False)
+        self.status.setText(title+" · "+localize.display_version(model.name))
+        if files:
+            self.work(kind,self.engine.remove_download,model,self.folder)
+        else:
+            self.work(kind,self.engine.remove_deployment,self.folder,self.mode,model.key,self.report)
+
     def begin_task(self,model,task):
-        if "download" in self.pending or "deploy" in self.pending:
+        if self.model_busy():
             return
         self.resume.hide()
         self.stop = threading.Event()
@@ -819,6 +942,7 @@ class Window(QWidget):
         self.get.setEnabled(False)
         self.open.hide()
         self.setup.setEnabled(False)
+        self.manage.setEnabled(False)
         if task == "deploy":
             self.status.setText(tr("Deploying · ")+localize.display_version(model.name))
             self.work("deploy",self.engine.deploy,model,self.folder,self.mode,self.report)
@@ -832,12 +956,13 @@ class Window(QWidget):
         self.work("download",self.engine.download,model,self.folder,self.mode,progress,self.stop)
 
     def closeEvent(self,event):
-        if any(k in self.pending for k in ("download","deploy","reply")):
+        if self.model_busy():
             self.status.setText(tr('Pause the download or wait for setup and replies to finish.'))
             event.ignore()
-        else:
-            self.engine.close()
+        elif self.close_engine():
             event.accept()
+        else:
+            event.ignore()
 
 
 if __name__ == "__main__":

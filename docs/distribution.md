@@ -9,4 +9,6 @@
 | OpenSSL 3.5.9、SQLite 3.53.1、libffi | 附 [Apache 2.0](https://openssl-library.org/source/license/) 文本。[SQLite 官方声明](https://www.sqlite.org/copyright.html)列明其代码属于公有领域。 | 查明 libffi 构建版本并补齐版权声明，核对 OpenSSL 随附声明。 |
 | Microsoft C/C++ 运行库和 UCRT | 已定位运行库 DLL。 | 按 [Microsoft 分发规则](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files) 核对来源和授权。 |
 
-Ollama 和模型权重在部署时另行下载，适用各自的许可。
+Ollama 和模型权重在部署时另行下载，适用各自的许可。应用新下载的运行时固定为 [Ollama v0.40.21](https://github.com/ollama/ollama/releases/tag/v0.40.21)，Windows x64 ZIP 的发布方 SHA-256 为 `fa72024c5efea1161a595d09838e045f2a100feb8ab0c01f4d5b3c9d92c64130`。应用同时核对该固定摘要和实际下载文件，已有运行时不会被自动替换。已在隔离数据目录完成该版本的部署、完整回复、停止请求、删除下载、删除部署、重新部署及进程回收验证；干净 Windows 安装和其他运行时环境仍需分别核查。
+
+项目构建版本集中在 `packaging/VERSION`。GitHub Actions 的 Windows 工作流只负责编译、打包、文件版本和哈希校验，不替代本表的分发核查、真实安装测试或签名。

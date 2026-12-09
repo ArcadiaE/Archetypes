@@ -4,7 +4,7 @@
 
 [English](#english) · [返回洛维首页](../README.md#chinese)
 
-如果 Edge 提示“很少有人下载”，请先确认安装包来自[洛维的 GitHub 发布页](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.2)。本页以 `Archetypes-Setup-0.3.2-x64.exe` 为例。下图根据 Windows 11 上的 Edge 界面绘制。
+如果 Edge 提示“很少有人下载”，请先确认安装包来自[洛维的 GitHub 发布页](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.4.0)。本页以 `Archetypes-Setup-0.4.0-x64.exe` 为例。下图根据 Windows 11 上的 Edge 界面绘制。
 
 如果 Windows 安全中心明确报告病毒或恶意软件，请停止安装。以下步骤只适用于下载次数较少或应用未被识别的提示。
 
@@ -34,7 +34,7 @@
 
 [简体中文](#zh-cn) · [Back to Archetypes](../README.md#english)
 
-If Edge says the installer isn’t commonly downloaded, first check that you downloaded it from the [Archetypes release on GitHub](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.2). The illustrations below show the Windows 11 Edge prompts for `Archetypes-Setup-0.3.2-x64.exe`.
+If Edge says the installer isn’t commonly downloaded, first check that you downloaded it from the [Archetypes release on GitHub](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.4.0). The illustrations below show the Windows 11 Edge prompts for `Archetypes-Setup-0.4.0-x64.exe`.
 
 If Windows Security detects a virus or malware, stop the installation. These instructions apply only to uncommon downloads and unrecognized apps.
 

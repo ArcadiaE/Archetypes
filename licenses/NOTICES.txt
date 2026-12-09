@@ -1,4 +1,4 @@
-Archetypes 0.3.2 / Windows x64 / internal testing
+Archetypes / Windows x64 / prerelease
 
 Python, psutil and the PyInstaller bootloader have accompanying license
 texts in Python.txt, psutil.txt and PyInstaller.txt.

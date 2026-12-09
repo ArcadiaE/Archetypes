@@ -100,6 +100,35 @@ class Variant:
         return rank, label, reason
 
 
+ST_SHARD = re.compile(r".+-\d+-of-\d+\.safetensors$", re.I)
+ST_ALTERNATIVE = re.compile(
+    r"^(.+?)[._-](fp16|bf16|fp32|fp8|float16|float32|bfloat16|step[-_]?\d+|epoch[-_]?\d+)"
+    r"\.safetensors$", re.I)
+ST_COMPONENT = re.compile(
+    r"(?:^|[._-])(vae|encoder|decoder|lora|adapter|projector|controlnet|unet|transformer)(?:[._-]|$)",
+    re.I)
+
+
+def independent_checkpoints(assets):
+    weights = [f for f in assets if f["rfilename"].lower().endswith(".safetensors")]
+    if len(weights) < 2:
+        return None
+    names = [f["rfilename"] for f in weights]
+    if any("/" in name for name in names):
+        return None
+    if any(f["rfilename"].lower().endswith((".safetensors.index.json", "model_index.json"))
+           for f in assets):
+        return None
+    if any(ST_SHARD.fullmatch(name) or ST_COMPONENT.search(name) for name in names):
+        return None
+    matches = [ST_ALTERNATIVE.fullmatch(name) for name in names]
+    if not all(matches) or len({m[1].casefold() for m in matches}) != 1:
+        return None
+    shared = [f for f in assets if not f["rfilename"].lower().endswith(".safetensors")]
+    return [(f["rfilename"], [*shared, f])
+            for f in sorted(weights, key=lambda part: part["rfilename"])]
+
+
 def variants(data):
     repo, revision = data["id"], data.get("sha", "")
     files = data.get("siblings", [])
@@ -112,9 +141,11 @@ def variants(data):
         assets = [f for f in files if f["rfilename"].lower().endswith(ASSET_SUFFIXES)
                   and not any(part.startswith(".") for part in f["rfilename"].split("/"))
                   and not f["rfilename"].lower().endswith(".gguf")]
-        issue = manifest_issue(assets, revision, data.get("gated"))
-        size = sum(f.get("size") or 0 for f in assets)
-        yield Variant(repo, revision, "Safetensors", assets, size, issue, kind, True)
+        groups = independent_checkpoints(assets) or [("Safetensors", assets)]
+        for name, parts in groups:
+            issue = manifest_issue(parts, revision, data.get("gated"))
+            size = sum(f.get("size") or 0 for f in parts)
+            yield Variant(repo, revision, name, parts, size, issue, kind, True)
     sizes = gguf_sizes(files)
     groups = {}
     for file in files:
@@ -168,6 +199,10 @@ def file_digest(path, part):
         return hashlib.file_digest(stream, lambda: digest).hexdigest()
 
 
+def bundle_directory_name(key):
+    return hashlib.sha256(repr(tuple(key)).encode()).hexdigest()[:20]
+
+
 def destination(target, source):
     parts = source.split("/")
     if any(not p or p.startswith(".") or p.endswith((".", " ")) or os.path.isreserved(p)
@@ -191,7 +226,7 @@ def page_url(query, kind="all", publisher=""):
 def download(model, folder, progress, stop):
     if model.issue or not model.size:
         raise ValueError(tr('Check the model files first.'))
-    target = folder / hashlib.sha256(repr(model.key).encode()).hexdigest()[:20]
+    target = folder / bundle_directory_name(model.key)
     target.mkdir(exist_ok=True)
     if target.resolve().parent != folder.resolve():
         raise ValueError(tr('The download path is outside the selected folder.'))

@@ -2,9 +2,15 @@
 import msilib as m
 from msilib import schema, sequence
 from pathlib import Path
+import re
 import uuid
 
-version = "0.3.2"
+version = Path(__file__).with_name("VERSION").read_text(encoding="ascii").strip()
+if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", version):
+    raise RuntimeError("Invalid product version")
+parts = [int(part) for part in version.split(".")]
+if parts[0] > 255 or parts[1] > 255 or parts[2] > 65535:
+    raise RuntimeError("Version exceeds MSI limits")
 product = "Archetypes"
 output = Path("dist")
 payload = Path("build/payload/Archetypes").resolve()
