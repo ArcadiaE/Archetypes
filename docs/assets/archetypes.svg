@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-labelledby="title">
+  <title id="title">洛维 Archetypes</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#03041a"/><stop offset=".48" stop-color="#191a46"/><stop offset=".85" stop-color="#8b74b0"/><stop offset="1" stop-color="#ebadae"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#e9dbff" stop-opacity=".7"/><stop offset=".48" stop-color="#a092f5" stop-opacity=".28"/><stop offset="1" stop-color="#7871cb" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shade" x2="1" y2=".2">
+      <stop stop-color="#04051c"/><stop offset=".34" stop-color="#090b26" stop-opacity=".85"/><stop offset=".75" stop-color="#161336" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lunar" x2=".2" y2="1">
+      <stop stop-color="#fff6eb"/><stop offset=".55" stop-color="#d5cafa"/><stop offset="1" stop-color="#9587db"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#a79ae1"/><stop offset=".35" stop-color="#585797"/><stop offset="1" stop-color="#282a5e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="360" fill="url(#sky)"/>
+  <circle cx="885" cy="203" r="355" fill="url(#aura)"/>
+  <rect width="1200" height="360" fill="url(#shade)"/>
+  <g fill="#d6ceff">
+    <path opacity=".6" d="M72 68h2v2h-2zM181 34h2v2h-2zM342 76h2v2h-2zM277 63h1v1h-1zM429 30h2v2h-2zM454 94h2v2h-2zM621 72h2v2h-2zM777 40h2v2h-2zM976 58h1v1h-1zM1073 35h2v2h-2zM1142 85h2v2h-2zM1066 142h2v2h-2zM707 133h2v2h-2zM593 191h2v2h-2zM538 142h1v1h-1zM401 246h2v2h-2zM195 242h2v2h-2zM58 204h2v2h-2zM755 96h2v2h-2zM562 47h2v2h-2zM867 37h2v2h-2zM644 158h2v2h-2zM1104 98h2v2h-2z"/>
+    <circle cx="674" cy="86" r="2.4"/><circle cx="1047" cy="68" r="1.7"/><circle cx="496" cy="59" r="1.5"/><circle cx="754" cy="194" r="1.8"/>
+  </g>
+  <g fill="none" stroke="#b9affd">
+    <path d="M629 160Q786 38 1123 4" opacity=".25" stroke-dasharray="2 7"/>
+    <path d="M518 293Q749 5 1220 29" opacity=".18"/>
+    <ellipse cx="882" cy="157" rx="54" ry="155" transform="rotate(36 882 157)" stroke-width="2.5" opacity=".65"/>
+  </g>
+  <g transform="translate(882 157) scale(1.4) translate(-128 -128)">
+    <circle cx="128" cy="128" r="72" fill="url(#lunar)"/>
+    <path d="M59 149C75 147 83 142 89 130C95 118 107 113 119 118C129 122 136 120 142 112C149 103 159 102 171 107C180 111 190 111 197 107A72 72 0 0 1 59 149Z" fill="#a599de"/>
+    <path d="M71 172C84 170 94 166 99 156C105 143 116 139 127 143C139 148 147 145 155 135C163 126 174 124 186 128C191 130 196 130 200 128A72 72 0 0 1 71 172Z" fill="#796fc2"/>
+    <path d="M94 191C106 187 111 178 116 171C123 160 133 158 142 161C156 166 164 160 172 153C181 145 191 145 198 146A72 72 0 0 1 94 191Z" fill="#514d93"/>
+  </g>
+  <g transform="rotate(36 882 157)" fill="none">
+    <path d="M882 2A54 155 0 0 1 882 312" stroke="#3d376c" stroke-width="6" opacity=".6"/>
+    <path d="M882 2A54 155 0 0 1 882 312" stroke="#fff9fa" stroke-width="2.6"/>
+  </g>
+  <g transform="translate(971 109)"><circle r="21" fill="#eeff9a" opacity=".2"/><path d="M0 -23Q2 -3 19 0Q2 2 0 23Q-2 3 -19 0Q-2 -3 0 -23" fill="#edff96"/></g>
+  <path d="M360 307L542 278L636 233L668 243L729 220L796 247L838 257L915 252L970 217L990 223L1041 184L1063 190L1102 154L1156 188L1200 172V360H360Z" fill="#625caa"/>
+  <path d="M519 272L615 248L694 261L736 254L796 267L871 272L949 250L1009 243L1096 199L1130 206L1200 156V360H519Z" fill="#393971"/>
+  <path d="M0 271H1200V360H0Z" fill="url(#water)"/>
+  <path d="M846 274H942M867 279H928M817 283H894M866 288H965M803 293H918M854 302H935M889 313H956M782 307H850M858 326H907" fill="none" stroke="#d6beff" stroke-width="2" opacity=".68"/>
+  <path d="M0 218L63 228L119 249L205 233L296 263L352 257L408 271L496 245L568 235L611 251L649 256L717 279L788 286L703 293L537 297L0 313Z" fill="#24234c"/>
+  <path d="M0 241L95 262L164 255L266 283L356 274L447 264L545 282L624 309L751 321L607 336L424 360H0Z" fill="#10132e"/>
+  <path d="M1200 211L1140 237L1100 232L1060 256L983 277L1113 285L1200 278Z" fill="#151737"/>
+  <path d="M1200 251L1103 291L1009 311L965 331L772 360H1200Z" fill="#090b22"/>
+  <path d="M0 293L95 290L149 302L231 317L344 326L467 360H0Z" fill="#04051c"/>
+  <g fill="#faf8ff" font-family="Segoe UI,Arial,sans-serif">
+    <text x="84" y="124" font-size="34" font-weight="600" letter-spacing="7" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif">洛维</text>
+    <text x="79" y="210" font-size="89" font-weight="600" letter-spacing="-3">Archetypes</text>
+  </g>
+  <path d="M183 111H285" stroke="#9996c8" stroke-width="1"/>
+  <path d="M293 105L295 109L300 111L295 113L293 117L291 113L286 111L291 109Z" fill="#dcfb9b"/>
+</svg>
