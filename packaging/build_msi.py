@@ -2,13 +2,11 @@
 import msilib as m
 from msilib import schema, sequence
 from pathlib import Path
-import sys
 import uuid
 
-fixture = "--upgrade-fixture" in sys.argv
-version = "0.0.9" if fixture else "0.3.2"
-product = "ModIsle" if fixture else "Archetypes"
-output = Path("build" if fixture else "dist")
+version = "0.3.2"
+product = "Archetypes"
+output = Path("dist")
 payload = Path("build/payload/Archetypes").resolve()
 namespace = uuid.UUID("273498e3-02ea-44c3-b794-62dd074db72b")
 

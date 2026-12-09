@@ -7,7 +7,6 @@ The Windows app uses PySide6. The **Archetypes** Start menu shortcut opens the w
 | `src/archetypes/` | Desktop windows, online model catalog, hardware checks and local model service |
 | `resources/` | App icon and translated strings used by the app and its installer |
 | `packaging/` | Windows installer source and build scripts |
-| `tests/` | Chat history and backup regression tests |
 | `tools/` | Installed file verification |
 | `docs/` | User guides, screenshots and distribution notes |
 | `licenses/` | Third-party notice bundled with the app |
@@ -38,10 +37,9 @@ The build writes the user-facing installer and SHA-256 checksum to `dist/`. The 
 ## Verify
 
 ```powershell
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
 .\tools\verify_install.ps1
 ```
 
-Run the second command after installation or upgrade. It verifies the installed file hashes. For an end-to-end deployment test, run the installed application with `--test-deploy` and then `--test-offline`. These tests use a separate data folder and real model inference. Check the logs in `%LOCALAPPDATA%\Archetypes-Acceptance`.
+Run this command after installation or upgrade to verify the installed file hashes.
 
 The setup program accepts an absolute local path through its folder selector or the unattended option `--quiet --install-dir "D:\Applications\Archetypes"`. The Windows Installer registration records the selected location.

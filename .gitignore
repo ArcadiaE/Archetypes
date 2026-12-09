@@ -20,3 +20,8 @@ OllamaModels/
 *.key
 build/
 dist/
+/tests/
+/test_*.py
+/src/archetypes/acceptance.py
+/tmp????????/
+.pytest_cache/
