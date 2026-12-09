@@ -1,4 +1,4 @@
-param([string]$InstallDirectory = "$env:LOCALAPPDATA\Programs\ModIsle")
+param([string]$InstallDirectory = "$env:LOCALAPPDATA\Programs\Archetypes")
 
 $ErrorActionPreference = 'Stop'
 $manifest = Join-Path $InstallDirectory 'files.sha256'

@@ -1,15 +1,15 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
-.venv/Scripts/python -m PyInstaller --noconfirm --clean --icon "$PWD/resources/app.ico" --windowed --onedir --name ModIsle --specpath build --distpath build/payload --workpath build/work --log-level WARN --add-data "$PWD/resources;resources" src/modisle/desktop.py
+.venv/Scripts/python -m PyInstaller --noconfirm --clean --icon "$PWD/resources/app.ico" --windowed --version-file "$PWD/packaging/app-version.txt" --onedir --name Archetypes --specpath build --distpath build/payload --workpath build/work --log-level WARN --add-data "$PWD/resources;resources" src/archetypes/desktop.py
 if ($LASTEXITCODE) { throw 'PyInstaller failed' }
 $base = .venv/Scripts/python -c "import sys; print(sys.base_prefix)"
-Copy-Item "$base/LICENSE.txt" build/payload/ModIsle/Python.txt
-Copy-Item .venv/Lib/site-packages/psutil-*.dist-info/LICENSE build/payload/ModIsle/psutil.txt
-Copy-Item .venv/Lib/site-packages/pyinstaller-*.dist-info/licenses/COPYING.txt build/payload/ModIsle/PyInstaller.txt
-Copy-Item .venv/Lib/site-packages/packaging-*.dist-info/licenses/LICENSE.APACHE build/payload/ModIsle/Apache-2.0.txt
-Copy-Item licenses/NOTICES.txt build/payload/ModIsle/
-Copy-Item licenses/gpl.txt,licenses/lgpl.txt build/payload/ModIsle/
-$root = (Resolve-Path build/payload/ModIsle).Path
+Copy-Item "$base/LICENSE.txt" build/payload/Archetypes/Python.txt
+Copy-Item .venv/Lib/site-packages/psutil-*.dist-info/LICENSE build/payload/Archetypes/psutil.txt
+Copy-Item .venv/Lib/site-packages/pyinstaller-*.dist-info/licenses/COPYING.txt build/payload/Archetypes/PyInstaller.txt
+Copy-Item .venv/Lib/site-packages/packaging-*.dist-info/licenses/LICENSE.APACHE build/payload/Archetypes/Apache-2.0.txt
+Copy-Item licenses/NOTICES.txt build/payload/Archetypes/
+Copy-Item licenses/gpl.txt,licenses/lgpl.txt build/payload/Archetypes/
+$root = (Resolve-Path build/payload/Archetypes).Path
 $files = Get-ChildItem $root -File -Recurse | Sort-Object FullName
 $files | ForEach-Object {
     (Get-FileHash -LiteralPath $_.FullName).Hash + '  ' + $_.FullName.Substring($root.Length + 1)

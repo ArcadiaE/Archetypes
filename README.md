@@ -2,11 +2,11 @@
 
 # 洛维 · Archetypes
 
-<img align="right" width="96" height="96" src="docs/assets/luowei-mark.svg" alt="洛维标志，由三条回弯的线构成">
+<img align="right" width="96" height="96" src="docs/assets/luowei-mark.svg" alt="三条 J 形极轨掠过月面静海，黄绿色亮点标出交点">
 
 洛维是一款 Windows AI 模型库。你可以在洛维里**搜索、下载和管理聊天模型、图片生成模型和视频生成模型**。下载兼容的 GGUF 聊天模型后，直接在洛维里点 **部署模型**，再点 **开始聊天**，就能和运行在自己电脑上的模型对话。图片和视频模型下载后，可以打开文件目录，交给兼容的生成工具使用。
 
-[下载 ModIsle v0.3.0（Windows x64）](https://github.com/ArcadiaE/ModIsle/releases/download/v0.3.0/ModIsle-Setup-0.3.0-x64.exe) · [发布说明](https://github.com/ArcadiaE/ModIsle/releases/tag/v0.3.0) · [English](#english)
+[下载洛维 v0.3.1（Windows x64）](https://github.com/ArcadiaE/Archetypes/releases/download/v0.3.1/Archetypes-Setup-0.3.1-x64.exe) · [发布说明](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.1) · [English](#english)
 
 ![极轨掠过月面的静海，在边缘留下一处发亮的交点](docs/assets/luowei-orbit.webp)
 
@@ -29,11 +29,11 @@
 
 ## 安装与存储
 
-1. 下载并双击 `ModIsle-Setup-0.3.0-x64.exe`。这是改名前发布的 Windows x64 安装包。
+1. 下载并双击 `Archetypes-Setup-0.3.1-x64.exe`。此 Windows x64 预览版尚未签名。
 2. 在 **程序安装位置** 输入路径，或点 **浏览** 选择空文件夹，再点 **安装**。安装完成后可以直接打开应用，也可以从开始菜单启动。
 3. 如果想把模型放到容量更大的磁盘，在主窗口左侧的 **模型存储位置** 点 **选择目录**。例如，程序可以装在 C 盘，模型、下载任务和聊天记录可以保存在 D 盘。
 
-安装版默认使用 `%LOCALAPPDATA%\ModIsle\Data`。切换目录后，应用会显示所选目录里的模型和会话。重新选中原目录即可打开原来的模型库。
+安装版默认使用 `%LOCALAPPDATA%\Archetypes\Data`。切换目录后，应用会显示所选目录里的模型和会话。重新选中原目录即可打开原来的模型库。
 
 <details>
 <summary>查看安装向导</summary>
@@ -95,7 +95,7 @@
 
 在聊天侧栏输入会话标题或消息里的词，就能找回以前的对话。换电脑时，可以把聊天备份和模型分别带过去。
 
-1. 在原电脑打开该模型的聊天窗口，点 **备份聊天**，用一个新文件名保存 `.modisle` 文件。备份里的消息可直接读取，适合保存在私人目录。
+1. 在原电脑打开该模型的聊天窗口，点 **备份聊天**，用一个新文件名保存 `.archetypes` 文件。备份里的消息可直接读取，适合保存在私人目录。
 2. 在新电脑安装应用，下载并部署同一仓库、同一修订和同一文件版本的模型。备份保存的是聊天记录。
 3. 在新电脑打开该模型的聊天窗口，点 **恢复聊天**，选中备份。恢复时会跳过已有的会话。
 
@@ -117,9 +117,11 @@
 
 ## English
 
+<img align="right" width="96" height="96" src="docs/assets/luowei-mark.svg" alt="Three J-shaped orbits crossing a lunar sea">
+
 Archetypes is an AI model library for Windows. **Search for, download, and manage chat, image generation, and video generation models** from Hugging Face in one desktop app. For a compatible GGUF chat model, click **Deploy model**, then **Start chat** to use the model on your PC from inside Archetypes. For image and video models, open the downloaded files in a compatible generation tool.
 
-[Download ModIsle v0.3.0 for Windows x64](https://github.com/ArcadiaE/ModIsle/releases/download/v0.3.0/ModIsle-Setup-0.3.0-x64.exe) · [Release notes](https://github.com/ArcadiaE/ModIsle/releases/tag/v0.3.0) · [简体中文](#chinese)
+[Download Archetypes v0.3.1 for Windows x64](https://github.com/ArcadiaE/Archetypes/releases/download/v0.3.1/Archetypes-Setup-0.3.1-x64.exe) · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.1) · [简体中文](#chinese)
 
 [Install and choose storage](#en-install) · [Find and download models](#en-library) · [Deploy and chat](#en-chat) · [Back up and transfer chats](#en-backup) · [FAQ](#en-faq)
 
@@ -140,11 +142,11 @@ Archetypes browses Hugging Face, a site where developers publish AI models. Sear
 
 ### Install and choose storage
 
-1. Open `ModIsle-Setup-0.3.0-x64.exe`. This Windows x64 release was published under the previous name.
+1. Open `Archetypes-Setup-0.3.1-x64.exe`. This Windows x64 preview is unsigned.
 2. Enter an installation path or click **Browse** to choose an empty folder, then click **Install**. Open the app from the installer or from the Start menu.
 3. To keep models on a larger drive, click **Choose folder** under **Model storage**. For example, you can install the app on C and keep models, download tasks, and chat history on D.
 
-The default data folder is `%LOCALAPPDATA%\ModIsle\Data`. Switching storage folders opens the library and chats at the selected location. Select the previous folder to return to that library.
+The default data folder is `%LOCALAPPDATA%\Archetypes\Data`. Switching storage folders opens the library and chats at the selected location. Select the previous folder to return to that library.
 
 <details>
 <summary>View the installer</summary>
@@ -206,7 +208,7 @@ Archetypes can manage Ollama for you. If you already run Ollama on this PC, sele
 
 Search the chat sidebar by title or message text. To move to another computer, transfer your chat backup and deploy the model there.
 
-1. On the original PC, open the model’s chat window. Click **Back up** and save the `.modisle` file under a new name. The messages in the file are readable, so save it in a private location.
+1. On the original PC, open the model’s chat window. Click **Back up** and save the `.archetypes` file under a new name. The messages in the file are readable, so save it in a private location.
 2. On the new PC, install the app and deploy the same model from the same repository, revision, and file variant. The backup holds your conversations.
 3. In that model’s chat window, click **Restore** and select the file. Archetypes skips conversations you already have.
 

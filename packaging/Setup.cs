@@ -31,6 +31,11 @@ internal sealed class Setup : Form
     private readonly Button browse = new Button();
     private string installedPath;
 
+    private static bool HasApplication(string folder)
+    {
+        return File.Exists(Path.Combine(folder, "Archetypes.exe")) || File.Exists(Path.Combine(folder, "ModIsle.exe"));
+    }
+
     private static string DefaultFolder()
     {
         using (var products = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall"))
@@ -41,10 +46,10 @@ internal sealed class Setup : Form
                     var nameInWindows = productKey == null ? null : productKey.GetValue("DisplayName") as string;
                     if (nameInWindows != "Archetypes" && nameInWindows != "ModIsle") continue;
                     var path = productKey.GetValue("InstallLocation") as string;
-                    if (!String.IsNullOrEmpty(path) && File.Exists(Path.Combine(path,"ModIsle.exe"))) return path;
+                    if (!String.IsNullOrEmpty(path) && HasApplication(path)) return path;
                 }
         }
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\ModIsle");
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Archetypes");
     }
 
     private void BrowseFolder()
@@ -121,7 +126,7 @@ internal sealed class Setup : Form
         {
             try
             {
-                var start = new ProcessStartInfo(Path.Combine(installedPath,"ModIsle.exe"));
+                var start = new ProcessStartInfo(Path.Combine(installedPath,"Archetypes.exe"));
                 start.UseShellExecute = false;
                 start.WorkingDirectory = installedPath;
                 Process.Start(start);
@@ -156,16 +161,16 @@ internal sealed class Setup : Form
             throw new ArgumentException("Enter an absolute path on a local drive.");
         path = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar);
         if (path.Length < 4 || path.Contains("\"")) throw new ArgumentException("Choose a folder below the drive root.");
-        if (Directory.Exists(path) && Directory.GetFileSystemEntries(path).Length > 0 && !File.Exists(Path.Combine(path,"ModIsle.exe")))
+        if (Directory.Exists(path) && Directory.GetFileSystemEntries(path).Length > 0 && !HasApplication(path))
             throw new ArgumentException("Choose an empty folder or your existing Archetypes installation.");
         return path;
     }
 
     private static int Install(string folder)
     {
-        string scratch = Path.Combine(Path.GetTempPath(), "ModIsle-" + Guid.NewGuid().ToString("N"));
+        string scratch = Path.Combine(Path.GetTempPath(), "Archetypes-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(scratch);
-        string payload = Path.Combine(scratch, "ModIsle.msi");
+        string payload = Path.Combine(scratch, "Archetypes.msi");
         try
         {
             using (var data = Assembly.GetExecutingAssembly().GetManifestResourceStream("installer.msi"))
@@ -177,7 +182,7 @@ internal sealed class Setup : Form
             using (var process = Process.Start(options))
             {
                 process.WaitForExit();
-                if ((process.ExitCode == 0 || process.ExitCode == 3010) && !File.Exists(Path.Combine(folder,"ModIsle.exe")))
+                if ((process.ExitCode == 0 || process.ExitCode == 3010) && !File.Exists(Path.Combine(folder,"Archetypes.exe")))
                     throw new IOException("Windows kept the existing installation location. Uninstall Archetypes before changing the location of the same version.");
                 return process.ExitCode;
             }

@@ -9,7 +9,7 @@ fixture = "--upgrade-fixture" in sys.argv
 version = "0.0.9" if fixture else "0.3.1"
 product = "ModIsle" if fixture else "Archetypes"
 output = Path("build" if fixture else "dist")
-payload = Path("build/payload/ModIsle").resolve()
+payload = Path("build/payload/Archetypes").resolve()
 namespace = uuid.UUID("273498e3-02ea-44c3-b794-62dd074db72b")
 
 
@@ -17,7 +17,7 @@ def guid(name):
     return "{" + str(uuid.uuid5(namespace,name)).upper() + "}"
 
 
-if not m.AMD64 or not (payload/"ModIsle.exe").is_file():
+if not m.AMD64 or not (payload/"Archetypes.exe").is_file():
     raise RuntimeError("Expected a Windows x64 build")
 output.mkdir(exist_ok=True)
 upgrade = guid("upgrade")
@@ -44,7 +44,7 @@ m.Feature(db,"Main",product,None,1).set_current()
 root = m.Directory(db,cab,None,str(payload),"TARGETDIR","SourceDir")
 local = m.Directory(db,cab,root,".","LocalAppDataFolder",".")
 programs = m.Directory(db,cab,local,".","Programs","Programs")
-app = m.Directory(db,cab,programs,".","INSTALLDIR","ModIsle")
+app = m.Directory(db,cab,programs,".","INSTALLDIR",product)
 m.Directory(db,cab,root,".","ProgramMenuFolder",".")
 
 
@@ -52,7 +52,7 @@ def collect(directory,path):
     for child in sorted(path.iterdir()):
         if (child.is_symlink() or child.is_junction() or child.name.lower() in
                 {"downloads","ollamamodels","ollamahome",".env","settings.ini"}
-                or child.suffix.lower() in {".db",".gguf",".modisle",".localai",".part",".safetensors",".log"}
+                or child.suffix.lower() in {".db",".gguf",".archetypes",".modisle",".localai",".part",".safetensors",".log"}
                 or ".sqlite" in child.name.lower()):
             raise ValueError(child)
         rel = child.relative_to(payload).as_posix()
@@ -62,9 +62,9 @@ def collect(directory,path):
         else:
             directory.start_component(ident,flags=0,keyfile=child.name,uuid=guid("ModIsle/" + rel))
             directory.add_file(child.name)
-            if rel == "ModIsle.exe":
+            if rel == "Archetypes.exe":
                 m.add_data(db,"Shortcut",[("Start","ProgramMenuFolder",product,ident,
-                    "[INSTALLDIR]ModIsle.exe",None,None,None,None,None,1,"INSTALLDIR")])
+                    "[INSTALLDIR]Archetypes.exe",None,None,None,None,None,1,"INSTALLDIR")])
 
 
 collect(app,payload)

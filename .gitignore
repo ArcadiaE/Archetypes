@@ -7,6 +7,7 @@ __pycache__/
 *.sqlite*
 *.localai
 *.modisle
+*.archetypes
 *.db
 *.gguf
 *.part

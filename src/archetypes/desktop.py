@@ -143,12 +143,12 @@ class Chat(QDialog):
     def backup(self):
         path,_ = QFileDialog.getSaveFileName(self,
             tr('Back up these chats to a new, unencrypted file'),
-            tr('Chat-')+uuid.uuid4().hex[:8]+".modisle",tr('Chat backups (*.modisle)'),
+            tr('Chat-')+uuid.uuid4().hex[:8]+".archetypes",tr('Chat backups (*.archetypes)'),
             options=QFileDialog.DontConfirmOverwrite)
         if not path:
             return
-        if not path.lower().endswith(".modisle"):
-            path += ".modisle"
+        if not path.lower().endswith(".archetypes"):
+            path += ".archetypes"
         try:
             count = engine.backup_chats(self.owner.folder,self.key,self.name,Path(path))
         except FileExistsError:
@@ -160,7 +160,7 @@ class Chat(QDialog):
 
     def recover(self):
         path,_ = QFileDialog.getOpenFileName(self,tr('Restore missing chats and skip existing ones'),
-                                             "",tr('Chat backups (*.modisle *.localai)'))
+                                             "",tr('Chat backups (*.archetypes *.modisle *.localai)'))
         if not path:
             return
         try:
@@ -332,8 +332,9 @@ class Window(QWidget):
         self.setMinimumSize(930, 665)
         if getattr(sys,"frozen",False):
             base = Path(os.environ["LOCALAPPDATA"])
-            home = base / "ModIsle"
-            legacy = base / "LocalAI-App"
+            home = base / "Archetypes"
+            legacy = next((base / name for name in ("ModIsle", "LocalAI-App")
+                           if (base / name / "settings.ini").is_file() or (base / name / "Data").is_dir()), base / "LocalAI-App")
             self.settings = QSettings(str(home / "settings.ini"), QSettings.IniFormat)
             if not self.settings.contains("brandVersion"):
                 previous = QSettings(str(legacy / "settings.ini"), QSettings.IniFormat)
@@ -346,9 +347,11 @@ class Window(QWidget):
                 self.settings.sync()
             default = home / "Data"
         else:
-            self.settings = QSettings("ModIsle", "Desktop")
+            self.settings = QSettings("Archetypes", "Desktop")
             if not self.settings.contains("brandVersion"):
-                previous = QSettings("LocalAI", "Desktop")
+                previous = QSettings("ModIsle", "Desktop")
+                if not previous.allKeys():
+                    previous = QSettings("LocalAI", "Desktop")
                 for key in previous.allKeys():
                     if not self.settings.contains(key):
                         self.settings.setValue(key,previous.value(key))

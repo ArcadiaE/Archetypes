@@ -1,9 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
-  <title id="title">洛维 · Archetypes</title>
-  <rect x="5" y="5" width="246" height="246" rx="58" fill="#03041a" stroke="#302b52" stroke-width="2"/>
-  <g fill="none" stroke-linecap="round" stroke-width="15">
-    <path d="M101 72v53c0 24-14 39-34 39-8 0-15-2-21-7" stroke="#8992fa"/>
-    <path d="M143 58v65c0 33-19 55-48 60-8 1-15 1-22-1" stroke="#b0a6ff"/>
-    <path d="M185 46v77c0 43-25 73-64 80-7 1-14 2-21 1" stroke="#dcd8ff"/>
+  <title id="title">Archetypes orbital monogram</title>
+  <defs>
+    <clipPath id="moon"><circle cx="122" cy="129" r="76"/></clipPath>
+    <linearGradient id="surface" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#555bbe"/><stop offset="1" stop-color="#262850"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="248" height="248" rx="56" fill="#03041a" stroke="#292846" stroke-width="2"/>
+  <path d="M184 108C182 70 173 34 155 34C134 34 106 73 87 128C69 181 69 214 86 222" fill="none" stroke="#6771ac" stroke-width="3"/>
+  <circle cx="122" cy="129" r="76" fill="url(#surface)"/>
+  <g clip-path="url(#moon)">
+    <path d="M46 128Q48 85 79 88C99 92 103 85 108 78S123 68 138 69C112 94 140 105 134 125C130 143 103 136 94 151C88 161 70 175 60 173A76 76 0 0 1 46 128Z" fill="#252750"/>
   </g>
+  <g fill="none" stroke-linecap="round">
+    <path d="M111 93L101 138Q95 164 76 159Q69 157 65 152" stroke="#a0a7ff" stroke-width="10"/>
+    <path d="M144 77L130 144Q122 181 97 179Q87 178 81 172" stroke="#c5c5ff" stroke-width="11"/>
+    <path d="M180 62C185 92 181 123 174 150Q158 211 126 221Q101 230 88 217" stroke="#d4fff7" stroke-width="10"/>
+  </g>
+  <circle cx="182" cy="83" r="11" fill="#03041a"/>
+  <circle cx="182" cy="83" r="7.5" fill="#e9fc83"/>
 </svg>

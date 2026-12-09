@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import sys
-SOURCE = Path(__file__).resolve().parents[1] / "src/modisle"
+SOURCE = Path(__file__).resolve().parents[1] / "src/archetypes"
 sys.path.insert(0, str(SOURCE))
 import engine
 from PySide6.QtCore import QTimer

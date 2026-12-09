@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/modisle"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/archetypes"))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import catalog
 import desktop
