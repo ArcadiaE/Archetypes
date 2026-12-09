@@ -4,7 +4,7 @@
 
 用洛维，你可以在 Windows 电脑上下载、部署和运行 AI 模型。洛维会根据可用内存和显存推荐适合的版本。聊天模型部署完成后，即使断网也能继续对话。聊天记录保存在本机。
 
-[下载洛维 v0.3.2（Windows x64）](https://github.com/ArcadiaE/Archetypes/releases/download/v0.3.2/Archetypes-Setup-0.3.2-x64.exe) · [发布说明](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.2) · [English](#english)
+[下载洛维 v0.3.2（Windows x64）](https://github.com/ArcadiaE/Archetypes/releases/download/v0.3.2/Archetypes-Setup-0.3.2-x64.exe) · [遇到安全提示怎么办？](docs/windows-download.md#zh-cn) · [发布说明](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.2) · [English](#english)
 
 [安装与存储](#zh-install) · [找模型并下载](#zh-library) · [部署与聊天](#zh-chat) · [换电脑与备份](#zh-backup) · [常见问题](#zh-faq)
 
@@ -23,7 +23,7 @@
 
 ## 安装与存储
 
-1. 下载 `Archetypes-Setup-0.3.2-x64.exe`。如果 Edge 提示该文件不常下载，请先确认下载来源是本项目的 GitHub 发布页。在 Edge 下载列表中点击文件旁的“…”并选择“保留”。如果仍需确认，展开“显示更多”，选择“仍然保留”。
+1. 下载 `Archetypes-Setup-0.3.2-x64.exe`。
 2. 双击安装包。在“程序安装位置”选择一个空文件夹，点击“安装”。安装完成后，可以在 Windows 开始菜单中找到 Archetypes。
 3. 打开洛维，在左侧“模型存储位置”下点击“选择目录”。程序和模型可以分盘存放，例如将程序装在 C 盘，将模型和聊天记录保存在 D 盘。
 
@@ -125,7 +125,7 @@
 
 Archetypes lets you run AI on your Windows PC. It suggests chat models based on your available memory and disk space. Once you deploy a model, you can chat offline and pick up saved conversations on the same computer.
 
-[Download Archetypes v0.3.2 for Windows x64](https://github.com/ArcadiaE/Archetypes/releases/download/v0.3.2/Archetypes-Setup-0.3.2-x64.exe) · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.2) · [简体中文](#chinese)
+[Download Archetypes v0.3.2 for Windows x64](https://github.com/ArcadiaE/Archetypes/releases/download/v0.3.2/Archetypes-Setup-0.3.2-x64.exe) · [Help with security warnings](docs/windows-download.md#english) · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.2) · [简体中文](#chinese)
 
 [Install and choose storage](#en-install) · [Find and download models](#en-library) · [Deploy and chat](#en-chat) · [Back up and transfer chats](#en-backup) · [FAQ](#en-faq)
 
@@ -144,7 +144,7 @@ Archetypes lets you run AI on your Windows PC. It suggests chat models based on 
 
 ### Install and choose storage
 
-1. Download `Archetypes-Setup-0.3.2-x64.exe`. If Edge says the file is uncommon, check that it came from this project’s GitHub release page. In the Edge downloads list, open the menu next to the file and choose **Keep**. If prompted, select **Show more** and **Keep anyway**.
+1. Download `Archetypes-Setup-0.3.2-x64.exe`.
 2. Enter an installation path or click **Browse** to choose an empty folder, then click **Install**. Open the app from the installer or from the Start menu.
 3. To keep models on a larger drive, click **Choose folder** under **Model storage**. For example, you can install the app on C and keep models, download tasks, and chat history on D.
 
