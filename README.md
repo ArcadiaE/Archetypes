@@ -2,11 +2,11 @@
 
 # 洛维 · Archetypes
 
-<img align="right" width="96" height="96" src="docs/assets/luowei-mark.svg" alt="三条 J 形极轨掠过月面静海，黄绿色亮点标出交点">
+<img align="right" width="96" height="96" src="docs/assets/luowei-mark.svg" alt="一道极轨掠过淡紫色月面，在静海边缘交于一点">
 
 洛维是一款 Windows AI 模型库。你可以在洛维里**搜索、下载和管理聊天模型、图片生成模型和视频生成模型**。下载兼容的 GGUF 聊天模型后，直接在洛维里点 **部署模型**，再点 **开始聊天**，就能和运行在自己电脑上的模型对话。图片和视频模型下载后，可以打开文件目录，交给兼容的生成工具使用。
 
-[下载洛维 v0.3.1（Windows x64）](https://github.com/ArcadiaE/Archetypes/releases/download/v0.3.1/Archetypes-Setup-0.3.1-x64.exe) · [发布说明](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.1) · [English](#english)
+[下载洛维 v0.3.2（Windows x64）](https://github.com/ArcadiaE/Archetypes/releases/download/v0.3.2/Archetypes-Setup-0.3.2-x64.exe) · [发布说明](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.2) · [English](#english)
 
 ![极轨掠过月面的静海，在边缘留下一处发亮的交点](docs/assets/luowei-orbit.webp)
 
@@ -29,7 +29,7 @@
 
 ## 安装与存储
 
-1. 下载并双击 `Archetypes-Setup-0.3.1-x64.exe`。此 Windows x64 预览版尚未签名。
+1. 下载并双击 `Archetypes-Setup-0.3.2-x64.exe`。此 Windows x64 预览版尚未签名。
 2. 在 **程序安装位置** 输入路径，或点 **浏览** 选择空文件夹，再点 **安装**。安装完成后可以直接打开应用，也可以从开始菜单启动。
 3. 如果想把模型放到容量更大的磁盘，在主窗口左侧的 **模型存储位置** 点 **选择目录**。例如，程序可以装在 C 盘，模型、下载任务和聊天记录可以保存在 D 盘。
 
@@ -117,11 +117,11 @@
 
 ## English
 
-<img align="right" width="96" height="96" src="docs/assets/luowei-mark.svg" alt="Three J-shaped orbits crossing a lunar sea">
+<img align="right" width="96" height="96" src="docs/assets/luowei-mark.svg" alt="A polar orbit crossing the lavender lunar sea">
 
 Archetypes is an AI model library for Windows. **Search for, download, and manage chat, image generation, and video generation models** from Hugging Face in one desktop app. For a compatible GGUF chat model, click **Deploy model**, then **Start chat** to use the model on your PC from inside Archetypes. For image and video models, open the downloaded files in a compatible generation tool.
 
-[Download Archetypes v0.3.1 for Windows x64](https://github.com/ArcadiaE/Archetypes/releases/download/v0.3.1/Archetypes-Setup-0.3.1-x64.exe) · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.1) · [简体中文](#chinese)
+[Download Archetypes v0.3.2 for Windows x64](https://github.com/ArcadiaE/Archetypes/releases/download/v0.3.2/Archetypes-Setup-0.3.2-x64.exe) · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.3.2) · [简体中文](#chinese)
 
 [Install and choose storage](#en-install) · [Find and download models](#en-library) · [Deploy and chat](#en-chat) · [Back up and transfer chats](#en-backup) · [FAQ](#en-faq)
 
@@ -142,7 +142,7 @@ Archetypes browses Hugging Face, a site where developers publish AI models. Sear
 
 ### Install and choose storage
 
-1. Open `Archetypes-Setup-0.3.1-x64.exe`. This Windows x64 preview is unsigned.
+1. Open `Archetypes-Setup-0.3.2-x64.exe`. This Windows x64 preview is unsigned.
 2. Enter an installation path or click **Browse** to choose an empty folder, then click **Install**. Open the app from the installer or from the Start menu.
 3. To keep models on a larger drive, click **Choose folder** under **Model storage**. For example, you can install the app on C and keep models, download tasks, and chat history on D.
 

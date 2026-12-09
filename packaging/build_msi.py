@@ -6,7 +6,7 @@ import sys
 import uuid
 
 fixture = "--upgrade-fixture" in sys.argv
-version = "0.0.9" if fixture else "0.3.1"
+version = "0.0.9" if fixture else "0.3.2"
 product = "ModIsle" if fixture else "Archetypes"
 output = Path("build" if fixture else "dist")
 payload = Path("build/payload/Archetypes").resolve()

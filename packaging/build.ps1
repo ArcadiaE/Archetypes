@@ -17,8 +17,8 @@ $files | ForEach-Object {
 python3.12 packaging/build_msi.py
 if ($LASTEXITCODE) { throw 'MSI build failed' }
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-& $compiler /nologo /target:winexe /platform:x64 /optimize+ /win32manifest:packaging\setup.manifest /win32icon:resources\app.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /resource:dist\Archetypes-0.3.1-x64.msi,installer.msi /resource:resources\locales\setup-zh-CN.json,setup.zh.json /out:dist\Archetypes-Setup-0.3.1-x64.exe packaging\Setup.cs
+& $compiler /nologo /target:winexe /platform:x64 /optimize+ /win32manifest:packaging\setup.manifest /win32icon:resources\app.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /resource:dist\Archetypes-0.3.2-x64.msi,installer.msi /resource:resources\locales\setup-zh-CN.json,setup.zh.json /out:dist\Archetypes-Setup-0.3.2-x64.exe packaging\Setup.cs
 if ($LASTEXITCODE) { throw 'EXE setup build failed' }
-Get-Item dist/Archetypes-Setup-0.3.1-x64.exe | ForEach-Object {
+Get-Item dist/Archetypes-Setup-0.3.2-x64.exe | ForEach-Object {
     (Get-FileHash -LiteralPath $_.FullName).Hash + '  ' + $_.Name
 } | Set-Content dist/SHA256SUMS.txt -Encoding ascii

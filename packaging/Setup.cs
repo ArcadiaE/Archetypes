@@ -14,8 +14,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Archetypes")]
 [assembly: AssemblyCompany("ArcadiaE")]
 [assembly: AssemblyDescription("Archetypes for Windows")]
-[assembly: AssemblyVersion("0.3.1.0")]
-[assembly: AssemblyFileVersion("0.3.1.0")]
+[assembly: AssemblyVersion("0.3.2.0")]
+[assembly: AssemblyFileVersion("0.3.2.0")]
 
 internal sealed class Setup : Form
 {
@@ -109,7 +109,7 @@ internal sealed class Setup : Form
     private string T(string text) { return language.SelectedIndex == 1 && chinese.ContainsKey(text) ? chinese[text] : text; }
     private void RefreshLabels()
     {
-        product.Text = T("Archetypes") + "   /   0.3.1";
+        product.Text = T("Archetypes") + "   /   0.3.2";
         Text = T("Archetypes") + " · " + T("Windows setup");
         folderLabel.Text = T("Installation folder");
         browse.Text = T("Browse…");

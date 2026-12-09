@@ -1,22 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
-  <title id="title">Archetypes orbital monogram</title>
+  <title id="title">Archetypes lunar orbit</title>
   <defs>
-    <clipPath id="moon"><circle cx="122" cy="129" r="76"/></clipPath>
-    <linearGradient id="surface" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#555bbe"/><stop offset="1" stop-color="#262850"/>
+    <linearGradient id="night" x2=".85" y2="1">
+      <stop stop-color="#22203f"/><stop offset=".7" stop-color="#0b0b24"/><stop offset="1" stop-color="#03041a"/>
+    </linearGradient>
+    <linearGradient id="moon" x2=".65" y2="1">
+      <stop stop-color="#f6efff"/><stop offset=".54" stop-color="#c6bdff"/><stop offset="1" stop-color="#a29aff"/>
     </linearGradient>
   </defs>
-  <rect x="4" y="4" width="248" height="248" rx="56" fill="#03041a" stroke="#292846" stroke-width="2"/>
-  <path d="M184 108C182 70 173 34 155 34C134 34 106 73 87 128C69 181 69 214 86 222" fill="none" stroke="#6771ac" stroke-width="3"/>
-  <circle cx="122" cy="129" r="76" fill="url(#surface)"/>
-  <g clip-path="url(#moon)">
-    <path d="M46 128Q48 85 79 88C99 92 103 85 108 78S123 68 138 69C112 94 140 105 134 125C130 143 103 136 94 151C88 161 70 175 60 173A76 76 0 0 1 46 128Z" fill="#252750"/>
+  <rect x="3" y="3" width="250" height="250" rx="55" fill="url(#night)" stroke="#39354e" stroke-width="2"/>
+  <ellipse cx="128" cy="128" rx="32" ry="106" transform="rotate(32 128 128)" fill="none" stroke="#9289c6" stroke-width="4"/>
+  <circle cx="128" cy="128" r="72" fill="url(#moon)"/>
+  <path d="M59 149C75 147 83 142 89 130C95 118 107 113 119 118C129 122 136 120 142 112C149 103 159 102 171 107C180 111 190 111 197 107A72 72 0 0 1 59 149Z" fill="#827bc9"/>
+  <path d="M71 172C84 170 94 166 99 156C105 143 116 139 127 143C139 148 147 145 155 135C163 126 174 124 186 128C191 130 196 130 200 128A72 72 0 0 1 71 172Z" fill="#5a559c"/>
+  <path d="M94 191C106 187 111 178 116 171C123 160 133 158 142 161C156 166 164 160 172 153C181 145 191 145 198 146A72 72 0 0 1 94 191Z" fill="#383767"/>
+  <g transform="rotate(32 128 128)" fill="none">
+    <path d="M128 22A32 106 0 0 1 128 234" stroke="#15132e" stroke-width="10"/>
+    <path d="M128 22A32 106 0 0 1 128 234" stroke="#f2eaff" stroke-width="4.5"/>
   </g>
-  <g fill="none" stroke-linecap="round">
-    <path d="M111 93L101 138Q95 164 76 159Q69 157 65 152" stroke="#a0a7ff" stroke-width="10"/>
-    <path d="M144 77L130 144Q122 181 97 179Q87 178 81 172" stroke="#c5c5ff" stroke-width="11"/>
-    <path d="M180 62C185 92 181 123 174 150Q158 211 126 221Q101 230 88 217" stroke="#d4fff7" stroke-width="10"/>
-  </g>
-  <circle cx="182" cy="83" r="11" fill="#03041a"/>
-  <circle cx="182" cy="83" r="7.5" fill="#e9fc83"/>
+  <path d="M185 68Q187 80 198 84Q187 86 183 99Q181 87 170 83Q182 81 185 68Z" fill="#dcfb9b"/>
 </svg>
