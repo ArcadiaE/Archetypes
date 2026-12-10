@@ -4,9 +4,9 @@
 
 用洛维，你可以在 Windows 电脑上下载、部署和运行 AI 模型。洛维根据可用内存、显存和磁盘空间估算适合的版本。兼容聊天模型部署后可以离线对话，聊天记录保存在本机。
 
-**当前版本：v0.4.0 预览版（Windows x64）。安装包尚未进行代码签名，Windows 或浏览器可能显示安全提示。**
+**当前版本：v0.4.1 预览版（Windows x64）。安装包尚未进行代码签名，Windows 或浏览器可能显示安全提示。**
 
-[下载洛维 v0.4.0](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.0/Archetypes-Setup-0.4.0-x64.exe) · [安装安全提示](docs/windows-download.md#zh-cn) · [发布说明](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.4.0) · [SHA-256](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.0/SHA256SUMS.txt) · [全部版本](https://github.com/ArcadiaE/Archetypes/releases) · [English](#english)
+[下载洛维 v0.4.1](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.1/Archetypes-Setup-0.4.1-x64.exe) · [安装安全提示](docs/windows-download.md#zh-cn) · [发布说明](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.4.1) · [SHA-256](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.1/SHA256SUMS.txt) · [全部版本](https://github.com/ArcadiaE/Archetypes/releases) · [English](#english)
 
 [安装](#zh-install) · [找模型](#zh-library) · [部署与聊天](#zh-chat) · [管理模型](#zh-manage) · [备份与隐私](#zh-backup) · [常见问题](#zh-faq)
 
@@ -34,7 +34,7 @@
 
 ## 安装与存储
 
-1. 下载 `Archetypes-Setup-0.4.0-x64.exe`。遇到浏览器或 SmartScreen 提示时，先查看[双语安装安全教程](docs/windows-download.md#zh-cn)。
+1. 下载 `Archetypes-Setup-0.4.1-x64.exe`。遇到浏览器或 SmartScreen 提示时，先查看[双语安装安全教程](docs/windows-download.md#zh-cn)。
 2. 双击安装包，在“程序安装位置”选择一个空文件夹并点击“安装”。完成后可从 Windows 开始菜单打开 Archetypes。
 3. 打开洛维，在左侧“模型存储位置”下点击“选择目录”。程序和模型可以分盘存放。
 
@@ -46,7 +46,7 @@
 将安装包和 `SHA256SUMS.txt` 下载到同一目录，在该目录打开 PowerShell 并运行：
 
 ```powershell
-$file = 'Archetypes-Setup-0.4.0-x64.exe'
+$file = 'Archetypes-Setup-0.4.1-x64.exe'
 $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
 $pattern = '^([0-9a-fA-F]{64})  ' + [regex]::Escape($file) + '$'
 $rows = @(Get-Content -LiteralPath .\SHA256SUMS.txt |
@@ -105,6 +105,8 @@ if ($rows.Count -ne 1 -or $actual -ne $rows[0].Substring(0,64)) {
 1. 下载完成后打开“我的下载”，选中版本并点击“部署模型”。
 2. 部署完成后点击“开始聊天”。下次可从左侧“已部署模型与会话”继续。
 3. 生成回复时，点击“停止生成”可停止本次请求。输入内容会保留，不完整回复不会写入聊天数据库。停止请求的实际完成时间取决于本地 Ollama 和模型后端。
+
+聊天窗口底部的“上下文长度”默认为 4096 词元。下拉选项会根据模型大小和当前可用内存给出几个可试长度，也可以自行输入其他数值并自动保存。未列为可试的数值仍然可以选择；较长的上下文需要更多内存，也可能超过模型本身支持的上限。
 
 如果电脑上已经运行 Ollama，可在左侧“Ollama 服务”中选择“已有服务 · 11434”。
 
@@ -168,9 +170,9 @@ if ($rows.Count -ne 1 -or $actual -ne $rows[0].Substring(0,64)) {
 
 Archetypes lets you run AI on a Windows PC. It estimates suitable models from available RAM, graphics memory and disk space. Compatible chat models work offline after deployment, and conversations stay on your computer.
 
-**Current release: v0.4.0 preview for Windows x64. The installer is unsigned, so Windows or your browser may display a security warning.**
+**Current release: v0.4.1 preview for Windows x64. The installer is unsigned, so Windows or your browser may display a security warning.**
 
-[Download Archetypes v0.4.0](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.0/Archetypes-Setup-0.4.0-x64.exe) · [Security warnings](docs/windows-download.md#english) · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.4.0) · [SHA-256](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.0/SHA256SUMS.txt) · [All releases](https://github.com/ArcadiaE/Archetypes/releases) · [简体中文](#chinese)
+[Download Archetypes v0.4.1](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.1/Archetypes-Setup-0.4.1-x64.exe) · [Security warnings](docs/windows-download.md#english) · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.4.1) · [SHA-256](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.1/SHA256SUMS.txt) · [All releases](https://github.com/ArcadiaE/Archetypes/releases) · [简体中文](#chinese)
 
 [Install](#en-install) · [Find models](#en-library) · [Deploy and chat](#en-chat) · [Manage models](#en-manage) · [Backups and privacy](#en-backup) · [FAQ](#en-faq)
 
@@ -198,7 +200,7 @@ Each model has its own license. Review the publisher's terms before downloading,
 
 ### Install and choose storage
 
-1. Download `Archetypes-Setup-0.4.0-x64.exe`. If your browser or SmartScreen displays a warning, read the [illustrated security guide](docs/windows-download.md#english).
+1. Download `Archetypes-Setup-0.4.1-x64.exe`. If your browser or SmartScreen displays a warning, read the [illustrated security guide](docs/windows-download.md#english).
 2. Choose an empty installation folder and click **Install**. Open Archetypes from the installer or Start menu.
 3. Click **Choose folder** under **Model storage** to keep models and chats on another drive.
 
@@ -210,7 +212,7 @@ The default data folder is `%LOCALAPPDATA%\Archetypes\Data`. Switching folders o
 Save the installer and `SHA256SUMS.txt` in the same folder. Open PowerShell there and run:
 
 ```powershell
-$file = 'Archetypes-Setup-0.4.0-x64.exe'
+$file = 'Archetypes-Setup-0.4.1-x64.exe'
 $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
 $pattern = '^([0-9a-fA-F]{64})  ' + [regex]::Escape($file) + '$'
 $rows = @(Get-Content -LiteralPath .\SHA256SUMS.txt |
@@ -269,6 +271,8 @@ For a first chat, search for `Qwen2.5-0.5B-Instruct-GGUF` and download the `Q4_K
 1. In **My downloads**, select the version and click **Deploy model**.
 2. Click **Start chat**. Return later through **Installed models and chats**.
 3. While a reply is being generated, click **Stop generating** to stop the request. Your input is kept, and incomplete replies are not saved. Actual cancellation timing depends on local Ollama and the model backend.
+
+**Context length** at the bottom of the chat window defaults to 4,096 tokens. The editable drop-down suggests several lengths from the model size and currently available memory, while allowing other values to be entered and saved. Values outside the suggestions remain selectable. Longer contexts need more memory and may exceed the model's own limit.
 
 To use an existing Ollama installation, select **Existing service · 11434** under **Ollama service**.
 

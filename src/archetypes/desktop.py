@@ -12,7 +12,7 @@ from contextlib import closing
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QSettings, QTimer
-from PySide6.QtGui import QColor, QIcon
+from PySide6.QtGui import QColor, QIcon, QIntValidator
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QTextEdit,
     QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox, QProgressBar, QPushButton, QTreeWidget,
@@ -122,7 +122,25 @@ class Chat(QDialog):
         self.log.document().setDocumentMargin(16)
         self.log.setReadOnly(True)
         layout.addWidget(self.log,1)
-        self.info = label(layout,tr('Local inference · 4,096-token context · Older messages may be omitted in long chats'))
+        details = QHBoxLayout()
+        self.info = label(details,"")
+        details.setStretch(0,1)
+        self.context = QComboBox()
+        self.context.setEditable(True)
+        self.context.setInsertPolicy(QComboBox.NoInsert)
+        self.context.lineEdit().setValidator(QIntValidator(1024,262144,self.context))
+        self.context.setMinimumWidth(110)
+        saved_context = int(owner.settings.value("contextTokens",4096))
+        self.context_options = self.recommend_contexts(saved_context)
+        for value in self.context_options:
+            self.context.addItem(str(value))
+        self.context.setCurrentText(str(saved_context))
+        self.context.setAccessibleName(tr("Context length"))
+        self.context.setToolTip(tr("Suggested context lengths use the model size and available memory. You can also enter a custom value."))
+        self.context.currentTextChanged.connect(self.change_context)
+        details.addWidget(self.context)
+        layout.addLayout(details)
+        self.context_info()
         bar = QHBoxLayout()
         layout.addLayout(bar)
         self.input = QLineEdit()
@@ -135,7 +153,7 @@ class Chat(QDialog):
         self.request = None
         self.pending_turn = None
         self.close_after_reply = False
-        self.controls = (self.send,self.input,panel,self.rename,self.delete)
+        self.controls = (self.send,self.input,panel,self.rename,self.delete,self.context)
         for action in self.findChildren(QPushButton):
             action.setAutoDefault(False)
         self.drafts = {}
@@ -147,6 +165,42 @@ class Chat(QDialog):
         self.timer.timeout.connect(self.refresh_history)
         self.filter.textChanged.connect(lambda: self.timer.start(180))
         self.load_sessions()
+
+    def recommend_contexts(self,saved):
+        model = self.owner.shelf.get(self.key) or self.owner.models.get(self.key)
+        weight = model.size/catalog.GIB if model and model.size else None
+        ram,vram,_ = self.owner.resources
+        memory = vram if vram is not None else ram
+        candidates = [1024,2048,4096,8192,16384,32768,65536,131072,262144]
+        if not memory or not weight:
+            suggested = [2048,4096,8192]
+        else:
+            budget = memory-weight*1.15-2
+            block = max(.25,weight*.125)
+            fitting = [value for value in candidates if block*value/4096 <= budget]
+            suggested = fitting[-3:]
+        self.suggested_text = " / ".join(f"{value:,}" for value in suggested) if suggested else tr("Custom")
+        return list(dict.fromkeys([*suggested,saved,1024,2048,4096]))
+
+    def context_value(self):
+        try:
+            value = int(self.context.currentText())
+            return value if 1024 <= value <= 262144 else None
+        except ValueError:
+            return None
+
+    def context_info(self,prefix=""):
+        value = self.context_value() or 4096
+        self.info.setText(prefix+tr('Local inference · {0}-token context · Suggested: {1} · Custom values allowed',
+                                    f"{value:,}",self.suggested_text))
+
+    def change_context(self):
+        value = self.context_value()
+        if value is None:
+            return
+        self.owner.settings.setValue("contextTokens",value)
+        if not self.request:
+            self.context_info()
 
     def backup(self):
         path,_ = QFileDialog.getSaveFileName(self,
@@ -236,7 +290,7 @@ class Chat(QDialog):
         self.input.setText(self.drafts.get(self.session,""))
         self.rename.setEnabled(bool(item))
         self.delete.setEnabled(bool(item))
-        self.info.setText(tr('Local inference · 4,096-token context · Older messages may be omitted in long chats'))
+        self.context_info()
         self.restore()
 
     def rename_current(self):
@@ -299,6 +353,10 @@ class Chat(QDialog):
         prompt = self.input.text().strip()
         if not prompt or "reply" in self.owner.pending:
             return
+        num_ctx = self.context_value()
+        if num_ctx is None:
+            self.info.setText(tr("Enter a context length from 1,024 to 262,144 tokens."))
+            return
         request = self.request = engine.ReplyRequest()
         self.pending_turn = (self.owner.folder,self.session,self.name,prompt)
         for widget in self.controls:
@@ -312,7 +370,7 @@ class Chat(QDialog):
             request.check()
             self.owner.engine.connect(self.owner.folder,self.owner.mode,self.owner.report)
             request.check()
-            return self.owner.engine.reply(self.name,self.digest,messages,request)
+            return self.owner.engine.reply(self.name,self.digest,messages,request,num_ctx=num_ctx)
         self.owner.work("reply",generate)
 
     def stop_generation(self):
@@ -348,7 +406,10 @@ class Chat(QDialog):
             self.rename.setEnabled(self.session != self.blank)
             self.delete.setEnabled(self.session != self.blank)
             self.restore()
-        self.info.setText(error or tr('Saved · Local inference · 4,096-token context'))
+        if error:
+            self.info.setText(error)
+        else:
+            self.context_info(tr("Saved · "))
         if self.close_after_reply:
             self.close_after_reply = False
             self.reject()

@@ -625,7 +625,7 @@ class Engine:
                     WHERE repo=? AND revision=? AND variant=? AND mode=? AND name=? AND digest=?""",
                            (self.version, *key, mode, name, digest))
 
-    def reply(self, name, digest, messages, request=None):
+    def reply(self, name, digest, messages, request=None, num_ctx=4096):
         request = request or ReplyRequest()
         request.check()
         self.track_children()
@@ -633,7 +633,7 @@ class Engine:
             raise RuntimeError(tr('The installed model changed. Set it up again in the library.'))
         request.check()
         body = dict(model=name, messages=messages, stream=False,
-                    options=dict(num_ctx=4096, num_predict=1024, temperature=0), keep_alive="2m")
+                    options=dict(num_ctx=num_ctx, num_predict=1024, temperature=0), keep_alive="2m")
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=600)
         try:
             conn.connect()

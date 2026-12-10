@@ -1,6 +1,6 @@
 # Windows release signing
 
-Archetypes v0.4.0 is an unsigned Windows x64 preview. Its SHA256SUMS.txt identifies the installer bytes. Windows has no publisher signature to validate for that release.
+Archetypes v0.4.1 is an unsigned Windows x64 preview. Its SHA256SUMS.txt identifies the installer bytes. Windows has no publisher signature to validate for that release.
 
 ## Eligibility for free signing
 
@@ -9,7 +9,7 @@ Review date 2026-12-09. SignPath Foundation lets approved open-source projects s
 | Item | Evidence for Archetypes | What remains |
 | --- | --- | --- |
 | Source and project license | GitHub lists the repository as public. The application code has no project license. The GPL and LGPL texts in the package accompany third-party libraries. | The owner must select an OSI-approved license for the project’s own code. |
-| Windows release and user documentation | The project provides a graphical EXE installer, screenshots and a bilingual walkthrough. The v0.4.0 preview and its source are available on GitHub. | Include the tagged revision and its matching release page in the application. |
+| Windows release and user documentation | The project provides a graphical EXE installer, screenshots and a bilingual walkthrough. The v0.4.1 preview and its source are available on GitHub. | Include the tagged revision and its matching release page in the application. |
 | Third-party code | The package includes Qt, Python and native libraries. Ollama and model weights are fetched separately. | Resolve the items in the [distribution review](distribution.md). Check which bundled runtimes qualify for the program’s system library exception. |
 | Build provenance | `packaging/VERSION` supplies the version for both project executables. A Windows Actions workflow builds tagged commits and verifies artifact hashes and versions. | Confirm a successful Actions run for the release tag and use its run as build evidence. Preserve upstream library signatures. The workflow does not install the app, run models or sign artifacts. |
 | Maintainer roles and project reputation | The project has a Windows preview. No signing policy identifies approvers. Repository history alone cannot confirm multifactor authentication or independent use. | Identify the maintainers and release approvers. Document MFA, review procedures and user adoption. SignPath decides whether the evidence is sufficient. |
@@ -27,4 +27,4 @@ The following check reads the Windows signature, checks the publisher name and r
 .\tools\verify_signature.ps1 -File $downloadedInstaller -ExpectedPublisher $approvedPublisher
 ~~~
 
-The current v0.4.0 installer returns NotSigned. No Foundation signing application has been submitted as part of this review.
+The current v0.4.1 installer returns NotSigned. No Foundation signing application has been submitted as part of this review.
