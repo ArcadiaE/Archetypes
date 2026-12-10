@@ -108,7 +108,7 @@ jobs:
           name: Archetypes-Windows-x64-${{ needs.build.outputs.version }}
           path: release
 
-      - name: Create prerelease
+      - name: Create release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -119,5 +119,5 @@ jobs:
           if (-not (Test-Path -LiteralPath $notes)) {
               throw "Missing release notes: $notes"
           }
-          gh release create $tag "release/Archetypes-Setup-$version-x64.exe" release/SHA256SUMS.txt --prerelease --title "洛维 · Archetypes $version" --notes-file $notes
+          gh release create $tag "release/Archetypes-Setup-$version-x64.exe" release/SHA256SUMS.txt --latest --title "洛维 · Archetypes $version" --notes-file $notes
           if ($LASTEXITCODE) { throw "Release creation failed" }

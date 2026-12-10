@@ -4,9 +4,9 @@
 
 用洛维，你可以在 Windows 电脑上下载、部署和运行 AI 模型。洛维根据可用内存、显存和磁盘空间估算适合的版本。兼容聊天模型部署后可以离线对话，聊天记录保存在本机。
 
-**当前版本：v0.4.1 预览版（Windows x64）。安装包尚未进行代码签名，Windows 或浏览器可能显示安全提示。**
+v0.5.0 适用于 Windows x64。安装包未签名，Windows 或浏览器可能显示安全提示。
 
-[下载洛维 v0.4.1](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.1/Archetypes-Setup-0.4.1-x64.exe) · [安装安全提示](docs/windows-download.md#zh-cn) · [发布说明](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.4.1) · [SHA-256](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.1/SHA256SUMS.txt) · [全部版本](https://github.com/ArcadiaE/Archetypes/releases) · [English](#english)
+[下载洛维 v0.5.0](https://github.com/ArcadiaE/Archetypes/releases/download/v0.5.0/Archetypes-Setup-0.5.0-x64.exe) · [安装安全提示](docs/windows-download.md#zh-cn) · [发布说明](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.5.0) · [SHA-256](https://github.com/ArcadiaE/Archetypes/releases/download/v0.5.0/SHA256SUMS.txt) · [全部版本](https://github.com/ArcadiaE/Archetypes/releases) · [English](#english)
 
 [安装](#zh-install) · [找模型](#zh-library) · [部署与聊天](#zh-chat) · [管理模型](#zh-manage) · [备份与隐私](#zh-backup) · [常见问题](#zh-faq)
 
@@ -26,7 +26,9 @@
 
 模型和运行环境准备好后，可以通过本机 Ollama 离线聊天。使用已有 Ollama 服务时，请检查该服务的配置。
 
-每个模型适用其发布者提供的许可证。下载、使用或分发前，请查看对应模型仓库的许可说明。
+应用启动时最多每 24 小时向 GitHub 查询一次正式版本。点击“打开下载页”可在浏览器查看新版。模型搜索失败时，点击“查看错误详情”可以复制原因。
+
+项目代码采用 [MIT 许可证](LICENSE)。随包组件见[第三方声明](docs/distribution.md)。每个模型适用其发布者提供的许可证。下载、使用或分发前，请查看对应模型仓库的许可说明。
 
 ![模型库界面，左侧显示本机配置，右侧可按类型和发布者筛选](docs/assets/library-zh-CN.png)
 
@@ -34,8 +36,8 @@
 
 ## 安装与存储
 
-1. 下载 `Archetypes-Setup-0.4.1-x64.exe`。遇到浏览器或 SmartScreen 提示时，先查看[双语安装安全教程](docs/windows-download.md#zh-cn)。
-2. 双击安装包，在“程序安装位置”选择一个空文件夹并点击“安装”。完成后可从 Windows 开始菜单打开 Archetypes。
+1. 下载 `Archetypes-Setup-0.5.0-x64.exe`。遇到浏览器或 SmartScreen 提示时，先查看[双语安装安全教程](docs/windows-download.md#zh-cn)。
+2. 双击安装包，选择磁盘或父目录，确认“最终安装位置”后点击“安装”。已有安装可选原目录升级。完成后可从 Windows 开始菜单打开 Archetypes。
 3. 打开洛维，在左侧“模型存储位置”下点击“选择目录”。程序和模型可以分盘存放。
 
 默认数据目录为 `%LOCALAPPDATA%\Archetypes\Data`。切换目录后，洛维会显示所选目录中的模型和会话。
@@ -46,7 +48,7 @@
 将安装包和 `SHA256SUMS.txt` 下载到同一目录，在该目录打开 PowerShell 并运行：
 
 ```powershell
-$file = 'Archetypes-Setup-0.4.1-x64.exe'
+$file = 'Archetypes-Setup-0.5.0-x64.exe'
 $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
 $pattern = '^([0-9a-fA-F]{64})  ' + [regex]::Escape($file) + '$'
 $rows = @(Get-Content -LiteralPath .\SHA256SUMS.txt |
@@ -170,9 +172,9 @@ if ($rows.Count -ne 1 -or $actual -ne $rows[0].Substring(0,64)) {
 
 Archetypes lets you run AI on a Windows PC. It estimates suitable models from available RAM, graphics memory and disk space. Compatible chat models work offline after deployment, and conversations stay on your computer.
 
-**Current release: v0.4.1 preview for Windows x64. The installer is unsigned, so Windows or your browser may display a security warning.**
+Archetypes v0.5.0 is available for Windows x64. The installer is unsigned. Windows or your browser may display a security warning.
 
-[Download Archetypes v0.4.1](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.1/Archetypes-Setup-0.4.1-x64.exe) · [Security warnings](docs/windows-download.md#english) · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.4.1) · [SHA-256](https://github.com/ArcadiaE/Archetypes/releases/download/v0.4.1/SHA256SUMS.txt) · [All releases](https://github.com/ArcadiaE/Archetypes/releases) · [简体中文](#chinese)
+[Download Archetypes v0.5.0](https://github.com/ArcadiaE/Archetypes/releases/download/v0.5.0/Archetypes-Setup-0.5.0-x64.exe) · [Security warnings](docs/windows-download.md#english) · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v0.5.0) · [SHA-256](https://github.com/ArcadiaE/Archetypes/releases/download/v0.5.0/SHA256SUMS.txt) · [All releases](https://github.com/ArcadiaE/Archetypes/releases) · [简体中文](#chinese)
 
 [Install](#en-install) · [Find models](#en-library) · [Deploy and chat](#en-chat) · [Manage models](#en-manage) · [Backups and privacy](#en-backup) · [FAQ](#en-faq)
 
@@ -192,7 +194,9 @@ Archetypes contacts Hugging Face at startup to load the model library. Searching
 
 Once the model and runtime are ready, you can chat offline through local Ollama. Check the configuration of an existing Ollama service before using it.
 
-Each model has its own license. Review the publisher's terms before downloading, using or redistributing it.
+At startup, Archetypes checks GitHub for a release at most once every 24 hours. Select **Open download page** to view the release in your browser. If model search fails, select **View error details** to copy the cause.
+
+Archetypes uses the [MIT License](LICENSE). See the [third-party notices](docs/distribution.md) for bundled components. Each model has its own license. Review the publisher's terms before downloading, using or redistributing it.
 
 ![Model library showing hardware details, type and publisher filters, and search results](docs/assets/library-en.png)
 
@@ -200,8 +204,8 @@ Each model has its own license. Review the publisher's terms before downloading,
 
 ### Install and choose storage
 
-1. Download `Archetypes-Setup-0.4.1-x64.exe`. If your browser or SmartScreen displays a warning, read the [illustrated security guide](docs/windows-download.md#english).
-2. Choose an empty installation folder and click **Install**. Open Archetypes from the installer or Start menu.
+1. Download `Archetypes-Setup-0.5.0-x64.exe`. If your browser or SmartScreen displays a warning, read the [illustrated security guide](docs/windows-download.md#english).
+2. Choose a drive or parent folder. Confirm the final installation folder and click **Install**. Select an existing installation to upgrade in place. Open Archetypes from the installer or Start menu.
 3. Click **Choose folder** under **Model storage** to keep models and chats on another drive.
 
 The default data folder is `%LOCALAPPDATA%\Archetypes\Data`. Switching folders opens the library and chats at that location.
@@ -212,7 +216,7 @@ The default data folder is `%LOCALAPPDATA%\Archetypes\Data`. Switching folders o
 Save the installer and `SHA256SUMS.txt` in the same folder. Open PowerShell there and run:
 
 ```powershell
-$file = 'Archetypes-Setup-0.4.1-x64.exe'
+$file = 'Archetypes-Setup-0.5.0-x64.exe'
 $actual = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
 $pattern = '^([0-9a-fA-F]{64})  ' + [regex]::Escape($file) + '$'
 $rows = @(Get-Content -LiteralPath .\SHA256SUMS.txt |

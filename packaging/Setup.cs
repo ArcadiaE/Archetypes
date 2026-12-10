@@ -28,6 +28,9 @@ internal sealed class Setup : Form
     private readonly Label folderLabel = new Label();
     private readonly TextBox folderBox = new TextBox();
     private readonly Button browse = new Button();
+    private readonly string registered = RegisteredFolder();
+    private readonly Label finalLabel = new Label();
+    private readonly TextBox finalBox = new TextBox();
     private string installedPath;
 
     private static bool HasApplication(string folder)
@@ -35,7 +38,7 @@ internal sealed class Setup : Form
         return File.Exists(Path.Combine(folder, "Archetypes.exe")) || File.Exists(Path.Combine(folder, "ModIsle.exe"));
     }
 
-    private static string DefaultFolder()
+    private static string RegisteredFolder()
     {
         using (var products = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall"))
         {
@@ -48,12 +51,17 @@ internal sealed class Setup : Form
                     if (!String.IsNullOrEmpty(path) && HasApplication(path)) return path;
                 }
         }
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Archetypes");
+        return null;
+    }
+
+    private static string DefaultFolder(string registered)
+    {
+        return registered ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Archetypes");
     }
 
     private void BrowseFolder()
     {
-        using (var dialog = new FolderBrowserDialog { Description = T("Installation folder"), SelectedPath = folderBox.Text })
+        using (var dialog = new FolderBrowserDialog { Description = T("Select a drive, parent folder or existing installation."), SelectedPath = folderBox.Text })
             if (dialog.ShowDialog(this) == DialogResult.OK) folderBox.Text = dialog.SelectedPath;
     }
 
@@ -64,7 +72,7 @@ internal sealed class Setup : Form
             chinese = new JavaScriptSerializer().Deserialize<Dictionary<string,string>>(reader.ReadToEnd());
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(590, 371);
+        ClientSize = new Size(590, 430);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -79,24 +87,28 @@ internal sealed class Setup : Form
         language.Items.AddRange(new object[] {"English",chinese["Simplified Chinese"]});
         heading.Font = new Font(Font.FontFamily,22,FontStyle.Bold);
         heading.SetBounds(26,73,500,50);
-        message.SetBounds(28,135,491,65);
+        message.SetBounds(28,135,532,52);
         folderLabel.SetBounds(28,192,520,23);
         folderBox.SetBounds(28,220,425,32);
-        folderBox.Text = DefaultFolder();
+        folderBox.Text = DefaultFolder(registered);
+        finalLabel.SetBounds(28,255,532,22);
+        finalBox.SetBounds(28,279,532,30);
+        finalBox.ReadOnly = true;
+        folderBox.TextChanged += (s,e) => RefreshPreview();
         browse.SetBounds(460,216,100,36);
         browse.BackColor = Color.WhiteSmoke;
         browse.FlatStyle = FlatStyle.Flat;
         browse.ForeColor = Color.FromArgb(23,29,45);
         browse.Click += (s,e) => BrowseFolder();
-        progress.SetBounds(28,276,532,6);
+        progress.SetBounds(28,333,532,6);
         progress.Visible = false;
-        primary.SetBounds(368,305,192,42);
-        cancel.SetBounds(250,305,108,42);
+        primary.SetBounds(368,364,192,42);
+        cancel.SetBounds(250,364,108,42);
         primary.BackColor = Color.FromArgb(184,174,255);
         primary.ForeColor = cancel.ForeColor = Color.FromArgb(23,29,45);
         cancel.BackColor = Color.WhiteSmoke;
         primary.FlatStyle = cancel.FlatStyle = FlatStyle.Flat;
-        Controls.AddRange(new Control[] {product,language,heading,message,folderLabel,folderBox,browse,progress,primary,cancel});
+        Controls.AddRange(new Control[] {product,language,heading,message,folderLabel,folderBox,browse,finalLabel,finalBox,progress,primary,cancel});
         language.SelectedIndexChanged += (s,e) => RefreshLabels();
         language.SelectedIndex = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? 1 : 0;
         primary.Click += async (s,e) => await InstallOrLaunch();
@@ -110,7 +122,9 @@ internal sealed class Setup : Form
     {
         product.Text = T("Archetypes") + "   /   " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
         Text = T("Archetypes") + " · " + T("Windows setup");
-        folderLabel.Text = T("Installation folder");
+        folderLabel.Text = T("Select a drive, parent folder or existing installation.");
+        finalLabel.Text = T("Final installation folder");
+        RefreshPreview();
         browse.Text = T("Browse…");
         heading.Text = T(complete ? "Ready to use" : "Your local AI workspace");
         message.Text = T(complete ? "Open Archetypes from the Start menu, or launch it now." :
@@ -141,8 +155,8 @@ internal sealed class Setup : Form
         progress.Visible = true;
         try
         {
-            string target = NormalizeFolder(folderBox.Text);
-            int code = await Task.Run(() => Install(target));
+            string target = ResolveFolder(folderBox.Text, registered);
+            int code = await Task.Run(() => Install(target, registered));
             installedPath = target;
             if (code != 0 && code != 3010) throw new InvalidOperationException(T("Windows Installer returned code ") + code);
             complete = true;
@@ -153,20 +167,50 @@ internal sealed class Setup : Form
         finally { busy = false; progress.Visible = false; primary.Enabled = cancel.Enabled = language.Enabled = true; folderBox.Enabled = browse.Enabled = !complete; }
     }
 
-    private static string NormalizeFolder(string value)
+    private void RefreshPreview()
     {
-        string path = value.Trim();
-        if (path.Length < 3 || !Path.IsPathRooted(path) || path[1] != ':' || (path[2] != Path.DirectorySeparatorChar && path[2] != '/'))
-            throw new ArgumentException("Enter an absolute path on a local drive.");
-        path = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar);
-        if (path.Length < 4 || path.Contains("\"")) throw new ArgumentException("Choose a folder below the drive root.");
-        if (Directory.Exists(path) && Directory.GetFileSystemEntries(path).Length > 0 && !HasApplication(path))
-            throw new ArgumentException("Choose an empty folder or your existing Archetypes installation.");
-        return path;
+        try { finalBox.Text = ResolveFolder(folderBox.Text, registered); }
+        catch (Exception ex) { finalBox.Text = T(ex.Message); }
     }
 
-    private static int Install(string folder)
+    private static bool IsInstallation(string path, string registered)
     {
+        if (!HasApplication(path)) return false;
+        return (registered != null && String.Equals(path,
+            Path.GetFullPath(registered).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+            || File.Exists(Path.Combine(path, "files.sha256"));
+    }
+
+    private static string ResolveFolder(string value, string registered)
+    {
+        string path = (value ?? "").Trim();
+        if (path.Length < 3 || !Char.IsLetter(path[0]) || path[1] != ':' ||
+            (path[2] != '\\' && path[2] != '/') || path.Contains("\""))
+            throw new ArgumentException("Enter an absolute path on a local drive.");
+        string full = Path.GetFullPath(path);
+        string root = Path.GetPathRoot(full);
+        path = full.TrimEnd('\\');
+        if (String.Equals(path, root.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+            return Path.Combine(root, "Archetypes");
+        if (String.Equals(Path.GetFileName(path), "Archetypes", StringComparison.OrdinalIgnoreCase)
+            || IsInstallation(path, registered)) return path;
+        return Path.Combine(path, "Archetypes");
+    }
+
+    private static void PrepareFolder(string folder, string registered)
+    {
+        if (File.Exists(folder))
+            throw new IOException("A file occupies the installation path.");
+        if (Directory.Exists(folder) && !IsInstallation(folder, registered))
+            using (var entries = Directory.EnumerateFileSystemEntries(folder).GetEnumerator())
+                if (entries.MoveNext())
+                    throw new IOException("The destination contains other files. Choose another location.");
+        Directory.CreateDirectory(folder);
+    }
+
+    private static int Install(string folder, string registered)
+    {
+        PrepareFolder(folder, registered);
         string scratch = Path.Combine(Path.GetTempPath(), "Archetypes-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(scratch);
         string payload = Path.Combine(scratch, "Archetypes.msi");
@@ -195,7 +239,13 @@ internal sealed class Setup : Form
         if (args.Length > 0 && args[0] == "--quiet")
         {
             if (args.Length != 1 && (args.Length != 3 || args[1] != "--install-dir")) return 87;
-            try { return Install(NormalizeFolder(args.Length == 3 ? args[2] : DefaultFolder())); } catch { return 1603; }
+            try
+            {
+                string existing = RegisteredFolder();
+                string input = args.Length == 3 ? args[2] : DefaultFolder(existing);
+                return Install(ResolveFolder(input, existing), existing);
+            }
+            catch { return 1603; }
         }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);

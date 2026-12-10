@@ -71,12 +71,6 @@ After a build, verify the packaged payload and file versions:
 
 After installation or upgrade, run the same script without `-InstallDirectory`, or pass the selected installation path. The setup program accepts `--quiet --install-dir "D:\Applications\Archetypes"`.
 
-The GitHub Actions workflow builds on Windows and verifies artifact hashes and versions. It does not perform a real installation, model inference, signing or clean-machine acceptance. Those checks remain release tasks. Use isolated temporary data directories for database, download, deletion and Ollama checks; never point acceptance commands at a user's normal model library. Check both English and Chinese at the minimum and default window sizes.
+Tagged builds publish an unsigned Windows release. Set `packaging/VERSION` and add matching `packaging/release-notes/vX.Y.Z.md`. Update the bilingual README and the installer examples in `docs/windows-download.md`. The app reads the same VERSION file in source and packaged builds.
 
-## Release checks
-
-- Review `distribution.md` and `signing.md`; a build is not distribution clearance.
-- Exercise a real GGUF deployment, complete reply, stopped reply, download deletion, deployment deletion and redeployment with existing chats.
-- Confirm that closing the app-managed service leaves no child process, and never terminates an external service.
-- Test installation, upgrade and uninstall on a clean Windows machine before describing them as verified.
-- Sign only through the approved release process, then verify the final downloaded installer and its SHA-256.
+The workflow verifies file versions and hashes. Record installation or runtime checks when performed. See [third-party notices](distribution.md) for component sources and [optional signing](signing.md) for signed builds.

@@ -1,4 +1,6 @@
 import discovery
+import updates
+import time
 import localize
 from html import escape
 from localize import tr
@@ -11,8 +13,8 @@ import uuid
 from contextlib import closing
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QSettings, QTimer
-from PySide6.QtGui import QColor, QIcon, QIntValidator
+from PySide6.QtCore import Qt, QSettings, QTimer, QUrl
+from PySide6.QtGui import QColor, QIcon, QIntValidator, QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QTextEdit,
     QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox, QProgressBar, QPushButton, QTreeWidget,
@@ -466,6 +468,10 @@ class Window(QWidget):
         self.resources = (None, None, None)
         self.selected = None
         self.next_url = None
+        self.requested_page = ()
+        self.retry_page = ()
+        self.saw_repos = False
+        self.page_loaded = False
         self.errors = []
         self.saved = None
         self.engine = engine.Engine()
@@ -531,6 +537,16 @@ class Window(QWidget):
         root.addLayout(right,1)
         right.setSpacing(12)
         label(right,tr('Model library'),"title")
+        self.update_box = QWidget()
+        update_row = QHBoxLayout(self.update_box)
+        update_row.setContentsMargins(0, 0, 0, 0)
+        self.update_label = label(update_row)
+        button(update_row, tr("Open download page"), self.open_update)
+        button(update_row, tr("Remind me later"), self.update_box.hide)
+        button(update_row, tr("Skip this version"), self.skip_update)
+        right.addWidget(self.update_box)
+        self.update_box.hide()
+        self.update_tag = None
         self.tabs = QTabBar()
         self.tabs.setDrawBase(False)
         self.tabs.addTab(tr("Explore models"))
@@ -578,6 +594,8 @@ class Window(QWidget):
         button(search,tr('Search'),self.search,True)
         self.more = button(search,tr('Load more'),self.load)
         self.info = label(right)
+        self.details_button = button(right, tr("View error details"), self.catalog_details)
+        self.details_button.hide()
         self.list = QTreeWidget()
         self.list.setRootIsDecorated(False)
         self.list.setUniformRowHeights(True)
@@ -629,6 +647,24 @@ class Window(QWidget):
         self.tabs.currentChanged.connect(self.render)
         self.detect()
         self.search()
+        QTimer.singleShot(0, self.check_update)
+
+    def check_update(self):
+        now = int(time.time())
+        last = self.settings.value("updates/lastAttempt", 0, type=int)
+        if "update" in self.pending or (last and now < last + 86400):
+            return
+        self.settings.setValue("updates/lastAttempt", now)
+        self.settings.sync()
+        self.work("update", updates.newer_release)
+
+    def open_update(self):
+        if self.update_tag:
+            QDesktopServices.openUrl(QUrl(updates.RELEASE_PAGE + self.update_tag))
+
+    def skip_update(self):
+        self.settings.setValue("updates/skippedTag", self.update_tag)
+        self.update_box.hide()
 
     def change_language(self):
         code = self.language_box.currentData()
@@ -693,16 +729,21 @@ class Window(QWidget):
             del self.pending[kind]
             if kind == "page":
                 if error:
-                    self.info.setText(tr('The online library is unavailable. Open Installed models and chats to chat locally.'))
-                    self.info.setToolTip(error)
+                    self.errors = [(tr("Catalog request failed. See details."), error)]
                 else:
-                    self.info.setToolTip("")
-                    models,errors,self.next_url = result
-                    self.errors.extend(errors)
-                    self.models.update((m.key,m) for m in models)
-                    self.render()
-                self.more.setText(tr('Retry') if error else tr('Load more'))
-                self.more.setEnabled(bool(self.next_url))
+                    models, self.errors, self.next_url, saw_repos = result
+                    self.saw_repos |= saw_repos
+                    self.models.update((m.key, m) for m in models)
+                self.page_loaded = True
+                self.retry_page = self.requested_page if self.errors else ()
+                self.more.setText(tr("Retry") if self.retry_page else tr("Load more"))
+                self.more.setEnabled(bool(self.retry_page or self.next_url))
+                self.render()
+            elif kind == "update":
+                if not error and result and result != self.settings.value("updates/skippedTag", ""):
+                    self.update_tag = result
+                    self.update_label.setText(tr("Archetypes {0} is available.", result))
+                    self.update_box.show()
             elif kind == "device":
                 if error:
                     self.disk.setText(tr('Check failed · ')+error)
@@ -841,6 +882,8 @@ class Window(QWidget):
     def search(self):
         self.models.clear()
         self.errors.clear()
+        self.requested_page = self.retry_page = ()
+        self.saw_repos = self.page_loaded = False
         index = self.publisher.findText(self.publisher.currentText())
         publisher = self.publisher.itemData(index) if index >= 0 else self.publisher.currentText().strip()
         kind = self.kind.currentData()
@@ -853,7 +896,8 @@ class Window(QWidget):
     def load(self):
         self.more.setEnabled(False)
         self.info.setText(tr('Reading model versions and file lists…'))
-        self.work("page",catalog.read_page,self.next_url)
+        self.requested_page = tuple(self.retry_page or self.next_url or ())
+        self.work("page", catalog.read_page, self.requested_page)
 
     def render(self):
         chosen = self.selected.key if self.selected else None
@@ -882,15 +926,38 @@ class Window(QWidget):
             self.list.setCurrentItem(target or self.list.topLevelItem(0))
         else:
             self.show_detail(None)
+        self.details_button.setVisible(not local and bool(self.errors))
         if local:
             self.info.setText(tr("{0} saved versions",len(ranked)) if ranked else tr("Downloaded files will appear here."))
-        elif "page" not in self.pending:
-            available=sum(a[0]==0 for a,_ in ranked)
-            summary=tr('{0} versions · {1} estimated to fit your GPU', len(ranked), available) if ranked else tr('No matching versions')
+        elif "page" in self.pending or not self.page_loaded:
+            self.info.setText(tr("Reading model versions and file lists…"))
+        else:
+            lines = []
+            if ranked:
+                available = sum(a[0] == 0 for a, _ in ranked)
+                lines.append(tr('{0} versions · {1} estimated to fit your GPU', len(ranked), available))
             if self.errors:
-                summary+=tr(' · Could not read {0} repositories. Try searching again.', len(self.errors))
-            self.info.setText(summary)
-            self.info.setToolTip("\n".join(self.errors))
+                lines.append(self.errors[0][0])
+            elif not ranked:
+                lines.append(tr("No supported versions on this page.") if self.saw_repos
+                             else tr("No matching versions"))
+            self.info.setText("\n".join(lines))
+
+    def catalog_details(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle(tr("View error details"))
+        layout = QVBoxLayout(dialog)
+        view = QTextEdit()
+        view.setReadOnly(True)
+        text = "\n\n".join(summary + "\n" + raw for summary, raw in self.errors)
+        view.setPlainText(text)
+        layout.addWidget(view)
+        row = QHBoxLayout()
+        layout.addLayout(row)
+        button(row, tr("Copy details"), lambda: QApplication.clipboard().setText(text))
+        button(row, tr("Close"), dialog.accept)
+        dialog.resize(560, 300)
+        dialog.exec()
 
     def passed(self,model):
         return model.key in self.records and bool(self.records[model.key][3])

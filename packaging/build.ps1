@@ -35,13 +35,14 @@ using System.Reflection;
 [assembly: AssemblyFileVersion("$Version4")]
 "@ | Set-Content build/generated/Version.cs -Encoding ascii
 
-.venv/Scripts/python -m PyInstaller --noconfirm --clean --icon "$PWD/resources/app.ico" --windowed --version-file "$PWD/build/generated/app-version.txt" --onedir --name Archetypes --specpath build --distpath build/payload --workpath build/work --log-level WARN --add-data "$PWD/resources;resources" src/archetypes/desktop.py
+.venv/Scripts/python -m PyInstaller --noconfirm --clean --icon "$PWD/resources/app.ico" --windowed --version-file "$PWD/build/generated/app-version.txt" --onedir --name Archetypes --specpath build --distpath build/payload --workpath build/work --log-level WARN --add-data "$PWD/resources;resources" --add-data "$PWD/packaging/VERSION;packaging" src/archetypes/desktop.py
 if ($LASTEXITCODE) { throw 'PyInstaller failed' }
 $base = .venv/Scripts/python -c "import sys; print(sys.base_prefix)"
 Copy-Item "$base/LICENSE.txt" build/payload/Archetypes/Python.txt
 Copy-Item .venv/Lib/site-packages/psutil-*.dist-info/LICENSE build/payload/Archetypes/psutil.txt
 Copy-Item .venv/Lib/site-packages/pyinstaller-*.dist-info/licenses/COPYING.txt build/payload/Archetypes/PyInstaller.txt
 Copy-Item .venv/Lib/site-packages/packaging-*.dist-info/licenses/LICENSE.APACHE build/payload/Archetypes/Apache-2.0.txt
+Copy-Item -LiteralPath LICENSE -Destination build/payload/Archetypes/LICENSE.txt
 Copy-Item licenses/NOTICES.txt build/payload/Archetypes/
 Copy-Item licenses/gpl.txt,licenses/lgpl.txt build/payload/Archetypes/
 $root = (Resolve-Path build/payload/Archetypes).Path
