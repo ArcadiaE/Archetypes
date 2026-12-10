@@ -74,3 +74,5 @@ After installation or upgrade, run the same script without `-InstallDirectory`, 
 Tagged builds publish an unsigned Windows release. Set `packaging/VERSION` and add matching `packaging/release-notes/vX.Y.Z.md`. Update the bilingual README and the installer examples in `docs/windows-download.md`. The app reads the same VERSION file in source and packaged builds.
 
 The workflow verifies file versions and hashes. Record installation or runtime checks when performed. See [third-party notices](distribution.md) for component sources and [optional signing](signing.md) for signed builds.
+
+The 1.x series starts with v1.0.0 as the fallback build. v1.1.0 adds update notices and catalog diagnostics. Within this series, add a minor version for user-facing features and a patch version for compatible fixes. Git tags preserve the source history of the 0.x previews.
