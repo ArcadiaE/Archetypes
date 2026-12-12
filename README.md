@@ -1,12 +1,34 @@
 <a id="chinese"></a>
 
-![洛维 Archetypes，极轨划过月面，群山倒映在静海中](docs/assets/archetypes.svg)
+<p align="center">
+  <img src="docs/assets/archetypes.svg" width="100%" alt="洛维 Archetypes，极轨划过月面，群山倒映在静海中">
+</p>
+
+<h1 align="center">洛维 · Archetypes</h1>
+
+<p align="center"><strong>Windows 本地 AI 模型库</strong></p>
+
+<p align="center">
+  <a href="#zh-install"><img src="https://img.shields.io/badge/Windows-x64-3973C5" alt="Windows x64"></a>
+  <a href="https://github.com/ArcadiaE/Archetypes/releases/latest"><img src="https://img.shields.io/github/v/release/ArcadiaE/Archetypes?label=Release&amp;color=5656AB" alt="最新发布版本"></a>
+  <a href="docs/development.md#run-from-source"><img src="https://img.shields.io/badge/Python-3.13-3776AB?logo=python&amp;logoColor=white" alt="Python 3.13"></a>
+  <a href="#zh-chat"><img src="https://img.shields.io/badge/Ollama-Local-6E56CF" alt="Ollama 本地推理"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2E8540" alt="MIT 许可证"></a>
+</p>
+
+<p align="center">
+  <strong><a href="https://github.com/ArcadiaE/Archetypes/releases/download/v1.1.0/Archetypes-Setup-1.1.0-x64.exe">下载洛维 v1.1.0</a></strong>
+  · <a href="https://github.com/ArcadiaE/Archetypes/releases/tag/v1.1.0">发布说明</a>
+  · <a href="#english" lang="en">English</a>
+</p>
+
+## 项目简介
 
 用洛维，你可以在 Windows 电脑上下载、部署和运行 AI 模型。洛维根据可用内存、显存和磁盘空间估算适合的版本。兼容聊天模型部署后可以离线对话，聊天记录保存在本机。
 
-v1.1.0 适用于 Windows x64。安装包未签名，Windows 或浏览器可能显示安全提示。
+v1.1.0 适用于 Windows x64。安装包未签名，Windows 或浏览器可能显示安全提示。[安装安全提示](docs/windows-download.md#zh-cn)
 
-[下载洛维 v1.1.0](https://github.com/ArcadiaE/Archetypes/releases/download/v1.1.0/Archetypes-Setup-1.1.0-x64.exe) · [安装安全提示](docs/windows-download.md#zh-cn) · [发布说明](https://github.com/ArcadiaE/Archetypes/releases/tag/v1.1.0) · [SHA-256](https://github.com/ArcadiaE/Archetypes/releases/download/v1.1.0/SHA256SUMS.txt) · [回退版 v1.0.0](https://github.com/ArcadiaE/Archetypes/releases/tag/v1.0.0) · [全部版本](https://github.com/ArcadiaE/Archetypes/releases) · [English](#english)
+[SHA-256 校验文件](https://github.com/ArcadiaE/Archetypes/releases/download/v1.1.0/SHA256SUMS.txt) · [回退版 v1.0.0](https://github.com/ArcadiaE/Archetypes/releases/tag/v1.0.0) · [全部版本](https://github.com/ArcadiaE/Archetypes/releases)
 
 [安装](#zh-install) · [找模型](#zh-library) · [部署与聊天](#zh-chat) · [管理模型](#zh-manage) · [备份与隐私](#zh-backup) · [常见问题](#zh-faq)
 
@@ -174,7 +196,9 @@ Archetypes lets you run AI on a Windows PC. It estimates suitable models from av
 
 Archetypes v1.1.0 is available for Windows x64. The installer is unsigned. Windows or your browser may display a security warning.
 
-[Download Archetypes v1.1.0](https://github.com/ArcadiaE/Archetypes/releases/download/v1.1.0/Archetypes-Setup-1.1.0-x64.exe) · [Security warnings](docs/windows-download.md#english) · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v1.1.0) · [SHA-256](https://github.com/ArcadiaE/Archetypes/releases/download/v1.1.0/SHA256SUMS.txt) · [Fallback v1.0.0](https://github.com/ArcadiaE/Archetypes/releases/tag/v1.0.0) · [All releases](https://github.com/ArcadiaE/Archetypes/releases) · [简体中文](#chinese)
+**[Download Archetypes v1.1.0](https://github.com/ArcadiaE/Archetypes/releases/download/v1.1.0/Archetypes-Setup-1.1.0-x64.exe)** · [Release notes](https://github.com/ArcadiaE/Archetypes/releases/tag/v1.1.0) · [简体中文](#chinese)
+
+[Installer security guide](docs/windows-download.md#english) · [SHA-256 checksum](https://github.com/ArcadiaE/Archetypes/releases/download/v1.1.0/SHA256SUMS.txt) · [Fallback v1.0.0](https://github.com/ArcadiaE/Archetypes/releases/tag/v1.0.0) · [All releases](https://github.com/ArcadiaE/Archetypes/releases)
 
 [Install](#en-install) · [Find models](#en-library) · [Deploy and chat](#en-chat) · [Manage models](#en-manage) · [Backups and privacy](#en-backup) · [FAQ](#en-faq)
 
